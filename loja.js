@@ -3,7 +3,7 @@
   const L = window.LOJA;
   const $ = (s) => document.querySelector(s);
   const KPIN = "ga_loja_pin";
-  const VERSAO_SITE = "28";
+  const VERSAO_SITE = "26";
   const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hora = (t) => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
@@ -13,6 +13,7 @@
   const ATIVOS = ["Novo", "Confirmado", "Saiu para entrega"];
   const DIA = 24 * 3600 * 1000;
 
+  // Estilos do controle de água grátis (não precisa alterar o loja.html)
   const css = document.createElement("style");
   css.textContent = `.tag.guardada{background:#fff1e6;color:#9a4a00;border:2px dashed #ff7a00;font-size:.92rem;display:block;text-align:center;padding:8px}
     .tag.aguardando{background:#fff1e6;color:#9a4a00;border:2px solid #ff7a00;font-size:.92rem;display:block;text-align:center;padding:8px;margin-bottom:6px}
@@ -173,69 +174,65 @@
     });
   }
 
+  // Totais de água grátis do pedido (no pedido + extra), já tirando as guardadas
   const gratisTotal = (p) => (p.gratis || 0) + (p.extra || 0);
   const gratisEntregue = (p) => Math.max(0, gratisTotal(p) - (p.adiada || 0));
   const extraEntregue = (p) => Math.max(0, (p.extra || 0) - (p.adiada || 0));
   const galoesEntregar = (p) => Math.max(0, (p.aguas || 0) + (p.extra || 0) - (p.adiada || 0));
-  const escolheuProxima = (p) => /p\/ próxima compra/.test(p.obs || "");
+  // A água grátis GUARDADA vai neste pedido → precisa verificar o galão vazio antes de confirmar
   const levaGuardada = (p) => ATIVOS.includes(p.status) && p.vemDeGuardada > 0 && extraEntregue(p) > 0;
+  // Resposta que o cliente deu no app (vem gravada na observação do pedido)
   const galaoResp = (p) => /Cliente confirmou ter/i.test(p.obs || "") ? "sim"
     : /NÃO tem galão vazio/i.test(p.obs || "") ? "nao" : "";
-
-  // Orientação para a atendente: como encaixar a água guardada no pedido
-  function orientacao(p) {
-    const n = p.vemDeGuardada, fim = " Cancele e peça para o cliente refazer o pedido.";
-    if (p.produtoId === "agua" && p.qtd - n >= 1) return `Se o cliente só tiver ${p.qtd} galões: o certo é pedir <b>${p.qtd - n} águas</b> (+${n} grátis = ${p.qtd}).` + fim;
-    if (p.produtoId === "1gas1agua" && p.qtd === 1) return `Se o cliente só tiver 1 galão: o certo é pedir <b>só o Gás</b> (a grátis usa o galão).` + fim;
-    if (p.produtoId === "1gas2agua" && p.qtd === 1) return (n >= 2 ? `Se o cliente só tiver 2 galões: o certo é pedir <b>só o Gás</b>.` : `Se o cliente só tiver 2 galões: o certo é pedir o <b>Combo 1 Gás + 1 Água</b>.`) + fim;
-    if (p.produtoId === "gas") return `O cliente precisa de ${plural(n, "galão vazio", "galões vazios")} para a água grátis.`;
-    return "";
-  }
 
   function infoCartao(p) {
     if (!L.fidelidade.ativo) return "";
     const ativo = ATIVOS.includes(p.status);
+    const gNoPedido = Math.max(0, (p.gratis || 0) - Math.max(0, (p.adiada || 0) - (p.extra || 0)));
     const ex = extraEntregue(p);
     let h = "";
 
-    if (p.novas > 0) {
-      const escolha = escolheuProxima(p)
-        ? `Cliente escolheu receber <b>na próxima compra</b> (não tem galão a mais).`
-        : `Cliente escolheu receber <b>agora</b>: levar junto.`;
-      h += `<span class="tag completa">🎉 Este pedido COMPLETA o cartão: ${plural(p.novas, "água grátis ganha", "águas grátis ganhas")}.<br>${escolha}</span>`;
-    }
     if (levaGuardada(p)) {
       const g = galaoResp(p), n = galoesEntregar(p), desde = p.guardadaDesde ? " (guardada desde " + dia(p.guardadaDesde) + ")" : "";
-      const ori = orientacao(p);
-      if (g === "sim") h += `<span class="tag galaook">✅ Cliente confirmou no app que tem ${plural(n, "galão vazio", "galões vazios")}${desde}.</span>`;
-      else if (g === "nao") h += `<span class="tag trava">⚠️ Cliente informou que NÃO tem o galão para a água grátis guardada${desde}.<br>${ori || "Combine com o cliente ANTES de confirmar."}</span>`;
-      else h += `<span class="tag lembrete">💧 ${p.vemDeGuardada === 1 ? "A água grátis extra estava GUARDADA" : `As ${p.vemDeGuardada} águas grátis extras estavam GUARDADAS`}${desde}.<br><b>Antes de confirmar</b>, verifique se o cliente tem ${plural(n, "galão vazio", "galões vazios")}.${ori ? "<br>" + ori : ""}</span>`;
+      if (g === "sim") {
+        h += `<span class="tag galaook">✅ Cliente confirmou no app que tem ${plural(n, "galão vazio", "galões vazios")}${desde}.</span>`;
+      } else if (g === "nao") {
+        h += `<span class="tag trava">⚠️ Cliente informou que NÃO tem o galão vazio para a água grátis guardada${desde}.<br>Combine com o cliente ANTES de confirmar.</span>`;
+      } else {
+        h += `<span class="tag lembrete">💧 A água grátis extra estava GUARDADA${desde}.<br><b>Antes de confirmar</b>, verifique se o cliente tem ${plural(n, "galão vazio", "galões vazios")}.</span>`;
+      }
     }
     if (ex > 0) {
       h += `<span class="tag extra">🎁 + ${plural(ex, "ÁGUA 20L GRÁTIS", "ÁGUAS 20L GRÁTIS")} — LEVAR JUNTO<br>(cartão fidelidade • sem custo • não está no total)</span>`;
     }
-    const gDesc = Math.max(0, (p.gratis || 0));
-    if (gDesc > 0) h += `<span class="tag gratis">🎁 ${plural(gDesc, "ÁGUA GRÁTIS", "ÁGUAS GRÁTIS")} (desconto, pedido antigo)</span>`;
+    if (gNoPedido > 0) {
+      h += `<span class="tag gratis">🎁 ${plural(gNoPedido, "ÁGUA GRÁTIS", "ÁGUAS GRÁTIS")} NESTE PEDIDO<br>(já descontado do total • não ganha selo)</span>`;
+    }
     if (p.adiada > 0) {
       if (p.guardadaPendente) {
-        h += `<span class="tag guardada">💧 ${plural(p.adiada, "ÁGUA GRÁTIS GUARDADA", "ÁGUAS GRÁTIS GUARDADAS")} — AINDA NÃO ${p.adiada === 1 ? "ENTREGUE" : "ENTREGUES"}<br>${p.adiada === 1 ? "Vai" : "Vão"} junto na próxima compra do cliente (gás ou água).</span>`;
+        h += `<span class="tag guardada">💧 ${plural(p.adiada, "ÁGUA GRÁTIS GUARDADA", "ÁGUAS GRÁTIS GUARDADAS")} — AINDA NÃO ENTREGUE<br>Vai junto no próximo pedido do cliente (gás ou água).</span>`;
       } else if (p.status === "Entregue") {
-        h += `<span class="tag premio">✅ ${p.adiada === 1 ? "Água grátis guardada já foi entregue" : "Águas grátis guardadas já foram entregues"} em outro pedido</span>`;
+        h += `<span class="tag premio">✅ ${plural(p.adiada, "Água grátis guardada já foi entregue", "Águas grátis guardadas já foram entregues")} em outro pedido</span>`;
       } else {
-        h += `<span class="tag guardada">💧 ${plural(p.adiada, "ÁGUA GRÁTIS GUARDADA", "ÁGUAS GRÁTIS GUARDADAS")}: NÃO entregar agora.<br>${p.adiada === 1 ? "Vai" : "Vão"} junto na próxima compra do cliente.</span>`;
+        h += `<span class="tag guardada">💧 ${plural(p.adiada, "ÁGUA GRÁTIS GUARDADA", "ÁGUAS GRÁTIS GUARDADAS")}<br>Cliente sem galão: NÃO entregar ${p.adiada === 1 ? "essa água" : "essas águas"}.<br>Vai junto no próximo pedido do cliente.</span>`;
       }
     }
-    if (ativo && gratisEntregue(p) > 0 && !(p.maxGuardar > (p.adiada || 0)) && (p.adiada || 0) === 0) {
-      if (p.vemDeGuardada > 0) {
-        h += `<span class="tag trava">🔒 Não pode guardar de novo: ${p.vemDeGuardada === 1 ? "esta água grátis já foi guardada" : "estas águas grátis já foram guardadas"}${p.guardadaDesde ? " em " + dia(p.guardadaDesde) : ""}.<br>Precisa${p.vemDeGuardada === 1 ? "" : "m"} ser entregue${p.vemDeGuardada === 1 ? "" : "s"} neste pedido.</span>`;
-      } else if (p.outrasGuardadas > 0) {
-        h += `<span class="tag trava">🔒 O cliente já tem água grátis guardada (não acumula).<br>A grátis deste pedido precisa ser entregue.</span>`;
+    if (ativo && gratisEntregue(p) > 0 && !(p.maxGuardar > (p.adiada || 0))) {
+      if (p.vemDeGuardada > 0 && !p.permitirGuardarDeNovo) {
+        h += `<span class="tag trava">🔒 Não pode guardar de novo: esta água grátis já foi guardada${p.guardadaDesde ? " em " + dia(p.guardadaDesde) : ""}.<br>Ela precisa ser entregue neste pedido.</span>`;
+      } else if ((p.adiada || 0) === 0) {
+        h += `<span class="tag trava">🔒 Limite atingido: o cliente já tem ${plural(p.outrasGuardadas || p.limiteGuardadas, "água grátis guardada", "águas grátis guardadas")}.<br>A grátis deste pedido precisa ser entregue.</span>`;
       }
     }
     if (ativo && !gratisTotal(p) && p.guardadasCliente > 0) {
-      h += `<span class="tag lembrete">💧 Cliente tem ${plural(p.guardadasCliente, "água grátis guardada", "águas grátis guardadas")}${p.guardadasClienteDesde ? " desde " + dia(p.guardadasClienteDesde) : ""}.</span>`;
+      h += `<span class="tag lembrete">💧 Cliente tem ${plural(p.guardadasCliente, "água grátis guardada", "águas grátis guardadas")}${p.guardadasClienteDesde ? " desde " + dia(p.guardadasClienteDesde) : ""}.<br>Ela entra automaticamente no próximo pedido.</span>`;
     }
     if (p.premioAntigo) h += `<br><span class="tag premio">🎁 Pedido antigo com prêmio fidelidade</span>`;
+    if (ativo && p.ganhaGratisProximo) {
+      h += `<span class="tag completa">🎉 Esta entrega COMPLETA o cartão (${meta}/${meta})!<br>Avise o cliente: 1 água grátis vai junto no próximo pedido</span>`;
+    } else if (p.status === "Entregue" && p.completaCartao && !p.guardadaPendente) {
+      h += `<span class="tag completa">🎉 Esta entrega completou o cartão do cliente</span>`;
+    }
     if ((p.aguas || p.cartao) && !p.guardadaPendente) {
       const extra = ativo && p.pagas ? ` • +${plural(p.pagas, "selo", "selos")} ao entregar` : "";
       h += `<br><span class="tag cartao">💧 Cartão do cliente: ${p.cartao}/${meta}${extra}</span>`;
@@ -261,7 +258,7 @@
       cls += " Guardada";
       const dias = Math.floor((Date.now() - p.data) / DIA);
       return `<div class="ped ${cls}">
-        <span class="tag aguardando">⏳ Cliente tem ${plural(p.adiada, "água grátis", "águas grátis")} para receber${dias >= 1 ? ` (há ${plural(dias, "dia", "dias")})` : ""}<br>${p.adiada === 1 ? "Vai" : "Vão"} junto na próxima compra (gás ou água)</span>
+        <span class="tag aguardando">⏳ Cliente tem ${plural(p.adiada, "água grátis", "águas grátis")} para receber${dias >= 1 ? ` (há ${plural(dias, "dia", "dias")})` : ""}<br>Vai junto no próximo pedido (gás ou água)</span>
         <div class="l1"><span class="cod">#${esc(p.codigo)}</span><span class="badge Entregue">Entregue</span></div>
         <div class="hora">${hora(p.data)}</div>
         <div class="prod">${p.qtd}x ${esc(p.produto)} — ${brl(p.total)}</div>
@@ -276,6 +273,7 @@
 
     const btn = (st, txt, c) => `<button class="${c}" data-st="${st}" data-cod="${esc(p.codigo)}" data-tel="${esc(p.tel)}">${txt}</button>`;
     let bts = "";
+    // Pergunta do galão (só enquanto o pedido é Novo e o cliente ainda não confirmou "sim")
     if (p.status === "Novo" && levaGuardada(p) && galaoResp(p) !== "sim") {
       bts += `<button class="perguntar full" data-perg="1" data-cod="${esc(p.codigo)}" data-tel="${esc(p.tel)}">❓ Perguntar ao cliente se tem o galão</button>`;
     }
@@ -310,6 +308,7 @@
     const nome = String(p.cliente || "").split(" ")[0];
     const item = `${p.qtd}x ${p.produto}`;
     const ex = extraEntregue(p);
+    const gNoPedido = Math.max(0, gratisEntregue(p) - ex);
     const galoes = galoesEntregar(p);
     let txt;
     if (status === "Confirmado") {
@@ -317,35 +316,31 @@
     } else {
       txt = `🛵 Olá ${nome}! Seu pedido #${p.codigo} (${item}) SAIU PARA ENTREGA e já está a caminho.`;
     }
-    if (p.novas > 0 && status === "Confirmado") txt += `\n🎉 Este pedido completou o seu cartão fidelidade!`;
-    if (ex > 0 && status === "Confirmado") txt += `\n🎁 + ${plural(ex, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} (sem custo).`;
+    if (ex > 0 && status === "Confirmado") txt += `\n🎁 + ${plural(ex, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} (cartão fidelidade, sem custo).`;
+    if (gNoPedido > 0 && status === "Confirmado") txt += `\n🎁 ${plural(gNoPedido, "água grátis", "águas grátis")} do cartão fidelidade (já descontada).`;
     if (galoes > 0) txt += `\n💧 Separe ${plural(galoes, "galão vazio", "galões vazios")} para a troca.`;
-    if (p.adiada > 0 && status === "Confirmado") txt += `\n📦 ${p.adiada === 1 ? "1 água grátis ficou guardada" : p.adiada + " águas grátis ficaram guardadas"}: ${p.adiada === 1 ? "vai" : "vão"} junto na sua próxima compra. Dica: na próxima, peça ${p.adiada === 1 ? "1 água a menos" : p.adiada + " águas a menos"} para usar os galões que já tem.`;
+    if (p.adiada > 0 && status === "Confirmado") txt += `\n💧 ${plural(p.adiada, "água grátis ficou guardada", "águas grátis ficaram guardadas")}: vai junto no seu próximo pedido.`;
     if (status === "Confirmado") txt += `\n💰 Total: ${brl(p.total)}`;
     if (p.pag === "Pix" && L.chavePix && status === "Confirmado") txt += `\n💳 Pix: ${L.chavePix}`;
     if (p.pag === "Dinheiro" && p.troco) txt += `\n💵 Levaremos troco para ${p.troco}.`;
+    if (p.ganhaGratisProximo) txt += `\n🎉 Com esta entrega você completa o cartão fidelidade da água! 1 água grátis vai junto no seu próximo pedido (gás ou água).`;
     txt += `\nObrigado! — ${L.nome}`;
     return txt;
   }
 
   function mensagemPerguntaGalao(p) {
     const nome = String(p.cliente || "").split(" ")[0];
-    const n = galoesEntregar(p), vem = p.vemDeGuardada;
-    let dica = "";
-    if (p.produtoId === "agua" && p.qtd - vem >= 1) dica = `\nSe tiver só ${p.qtd}, posso trocar seu pedido para ${p.qtd - vem} águas (+${vem} grátis = ${p.qtd}).`;
-    else if (p.produtoId === "1gas1agua" && p.qtd === 1) dica = `\nSe tiver só 1 galão, posso trocar o combo para só o gás (a grátis usa o galão).`;
-    else if (p.produtoId === "1gas2agua" && p.qtd === 1) dica = vem >= 2 ? `\nSe tiver só 2 galões, posso trocar para só o gás.` : `\nSe tiver só 2 galões, posso trocar para o Combo 1 Gás + 1 Água.`;
-    return `💧 Olá ${nome}! Seu pedido #${p.codigo} (${p.qtd}x ${p.produto}) vai levar junto ${vem === 1 ? "a água grátis que estava guardada" : `as ${vem} águas grátis que estavam guardadas`}.\n` +
-      `Você tem *${plural(n, "galão vazio", "galões vazios")}* para a troca?${dica}\n` +
-      `⚠️ A água guardada não pode ser guardada de novo.\n— ${L.nome}`;
+    const ex = extraEntregue(p), n = galoesEntregar(p);
+    return `💧 Olá ${nome}! Seu pedido #${p.codigo} (${p.qtd}x ${p.produto}) vai levar junto ${ex === 1 ? "a água grátis que estava guardada" : `as ${ex} águas grátis que estavam guardadas`} no seu cartão fidelidade.\n` +
+      `Você tem *${plural(n, "galão vazio", "galões vazios")}* para a troca na entrega?\n` +
+      `Responda *SIM* ou *NÃO*.\n⚠️ A água guardada não pode ser guardada de novo.\n— ${L.nome}`;
   }
 
   function mensagemGuardada(p, n) {
     const nome = String(p.cliente || "").split(" ")[0];
-    return `💧 Olá ${nome}! Como você não tinha o galão vazio, ${n === 1 ? "sua água grátis ficou GUARDADA" : `suas ${n} águas grátis ficaram GUARDADAS`} na loja.\n` +
-      `🎁 ${n === 1 ? "Ela vai" : "Elas vão"} junto na sua próxima compra (gás ou água), sem custo.\n` +
-      `💡 Na próxima compra, peça ${n === 1 ? "1 água a menos" : n + " águas a menos"} (ou só o gás no lugar do combo) para usar os galões que você já tem.\n` +
-      `⚠️ Água guardada não pode ser guardada de novo.\n` +
+    return `💧 Olá ${nome}! Como você não tinha o galão vazio, ${plural(n, "sua água grátis ficou GUARDADA", "suas águas grátis ficaram GUARDADAS")} no cartão fidelidade.\n` +
+      `🎁 ${n === 1 ? "Ela vai" : "Elas vão"} junto no seu próximo pedido (gás ou água), sem custo.\n` +
+      `⚠️ Importante: no próximo pedido, separe um galão vazio a mais. A água grátis só pode ser guardada uma vez.\n` +
       `💰 O valor deste pedido não muda: ${brl(p.total)}.\nObrigado! — ${L.nome}`;
   }
 
@@ -363,17 +358,16 @@
     if (!p) return;
     if (status === "Cancelado" && !confirm(`Cancelar o pedido #${codigo}?`)) return;
 
+    // VERIFICAÇÃO DO GALÃO antes de confirmar um pedido que leva a água grátis guardada
     if (status === "Confirmado" && p.status === "Novo" && levaGuardada(p)) {
-      const g = galaoResp(p), n = galoesEntregar(p), vem = p.vemDeGuardada;
+      const g = galaoResp(p), n = galoesEntregar(p);
       let msg;
       if (g === "sim") {
         msg = `✅ O cliente confirmou no app que tem ${plural(n, "galão vazio", "galões vazios")}.\n\nConfirmar o pedido #${codigo}?`;
       } else {
-        const ori = orientacao(p).replace(/<[^>]+>/g, "");
-        msg = `⚠️ VERIFICAÇÃO DO GALÃO VAZIO\n\nEste pedido leva ${vem === 1 ? "a água grátis que estava GUARDADA" : `as ${vem} águas grátis que estavam GUARDADAS`}.\n` +
-          `Não pode ser guardada de novo.\n` +
+        msg = `⚠️ VERIFICAÇÃO DO GALÃO VAZIO\n\nEste pedido leva ${extraEntregue(p) === 1 ? "a água grátis que estava GUARDADA" : `as ${extraEntregue(p)} águas grátis que estavam GUARDADAS`}.\n` +
+          `Ela NÃO pode ser guardada de novo.\n` +
           (g === "nao" ? `\nO cliente informou no app que NÃO tem o galão.\n` : "") +
-          (ori ? `\n💡 ${ori}\n` : "") +
           `\nO cliente confirmou que tem ${plural(n, "galão vazio", "galões vazios")}?\n\n` +
           `OK = Sim, confirmar o pedido\nCancelar = Ainda não (use "❓ Perguntar ao cliente")`;
       }
@@ -383,7 +377,7 @@
     if (status === "Entregue") {
       let msg = `Confirmar ENTREGA do pedido #${codigo}?\nIsso marca os selos no cartão do cliente.`;
       if (gratisEntregue(p) > 0) {
-        msg += `\n\n🎁 Este pedido tem ${plural(gratisEntregue(p), "água grátis", "águas grátis")} (${plural(galoesEntregar(p), "galão", "galões")} no total). O cliente tinha os galões vazios?`;
+        msg += `\n\n🎁 Este pedido tem ${plural(gratisEntregue(p), "água grátis", "águas grátis")} (${plural(galoesEntregar(p), "galão", "galões")} no total). O cliente tinha o galão vazio?`;
         msg += p.maxGuardar > (p.adiada || 0)
           ? `\nSe NÃO tinha, cancele aqui e toque em "💧 Cliente sem galão".`
           : `\n🔒 Esta água grátis não pode ser guardada: precisa ser entregue.`;
@@ -414,16 +408,16 @@
         n = Math.floor(Number(r));
         if (!(n >= 1 && n <= disp)) return toast("Quantidade inválida.");
       } else {
-        let aviso = `Cliente sem galão vazio?\n\nA água grátis NÃO será entregue agora e vai junto na PRÓXIMA compra do cliente (gás ou água).\nO valor deste pedido não muda (${brl(p.total)}).`;
-        if (gratisEntregue(p) > disp) aviso += `\n\n🔒 Só ${plural(disp, "água pode", "águas podem")} ser guardada(s). As outras precisam ser entregues.`;
-        aviso += `\n\n⚠️ Água guardada NÃO pode ser guardada de novo.`;
+        let aviso = `Cliente sem galão vazio?\n\nA água grátis NÃO será entregue agora e vai junto no PRÓXIMO pedido do cliente (gás ou água).\nO valor deste pedido não muda (${brl(p.total)}).`;
+        if (gratisEntregue(p) > disp) aviso += `\n\n🔒 Limite: só ${plural(disp, "água pode", "águas podem")} ser guardada(s). As outras grátis precisam ser entregues.`;
+        aviso += `\n\n⚠️ Uma água guardada NÃO pode ser guardada de novo.`;
         if (!confirm(aviso)) return;
       }
       novoTotal = (p.adiada || 0) + n;
       const t = "55" + String(p.tel).replace(/\D/g, "");
       window.open(`https://wa.me/${t}?text=${encodeURIComponent(mensagemGuardada(p, novoTotal))}`, "_blank");
     } else {
-      if (!confirm(`O cliente tem os galões vazios?\n\n${p.adiada === 1 ? "A água grátis guardada será entregue" : `As ${p.adiada} águas grátis guardadas serão entregues`} neste pedido.`)) return;
+      if (!confirm(`O cliente tem o galão vazio?\n\n${plural(p.adiada, "A água grátis guardada será entregue", "As águas grátis guardadas serão entregues")} neste pedido.`)) return;
       novoTotal = 0;
     }
     executar(botao, { acao: "loja_guardar", codigo: p.codigo, tel: p.tel, qtd: novoTotal },
@@ -443,8 +437,7 @@
           sem_gratis: "Este pedido não tem água grátis.",
           pedido_cancelado: "Pedido cancelado.",
           ja_foi_guardada: "🔒 Esta água grátis já foi guardada uma vez. Ela precisa ser entregue.",
-          ja_tem_guardada: "🔒 O cliente já tem água grátis guardada. Não acumula: esta precisa ser entregue.",
-          limite_guardadas: `🔒 Limite de ${plural(r.limite || 2, "água grátis guardada", "águas grátis guardadas")} por vez.`
+          limite_guardadas: `🔒 Limite de ${plural(r.limite || 1, "água grátis guardada", "águas grátis guardadas")} por cliente.`
         };
         toast(erros[r.erro] || "Erro: " + r.erro); carregar(false);
       }

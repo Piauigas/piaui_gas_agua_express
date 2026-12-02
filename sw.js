@@ -1,10 +1,11 @@
 // A cada publicação, troque a versão AQUI e o "?v=" no index.html/loja.html
-const VERSAO = "gas-agua-v28";
+const VERSAO = "gas-agua-v26";
 const ARQUIVOS = ["./", "./index.html", "./loja.html", "./manifest.json",
-  "./style.css?v=28", "./config.js?v=28", "./app.js?v=28", "./loja.js?v=28",
+  "./style.css?v=26", "./config.js?v=26", "./app.js?v=26", "./loja.js?v=26",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png",
   "./icons/apple-touch-icon.png", "./icons/favicon-48.png"];
 
+// Instala baixando tudo direto do servidor (ignora o cache do navegador)
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(VERSAO)
@@ -14,6 +15,7 @@ self.addEventListener("install", (e) => {
   );
 });
 
+// Apaga versões antigas e assume todas as abas abertas
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()

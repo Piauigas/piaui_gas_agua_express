@@ -7,6 +7,7 @@ window.LOJA = {
 
   nome: "Piauí Gás",
   slogan: "O gás que você pode confiar!",
+  // WhatsApp com DDI + DDD + número, só dígitos
   whatsapp: "5511914578010",
   telefone: "(11) 91457-8010",
 
@@ -22,23 +23,24 @@ window.LOJA = {
   },
   tempoEntrega: "30 a 40 min",
 
-  // Aparência dos produtos. PREÇOS: o oficial fica no Code.gs (tabela PRODUTOS);
-  // o "preco" abaixo só é usado se a planilha estiver fora do ar.
+  // Aparência dos produtos (nome, descrição, emoji, destaque).
+  // >>> PREÇOS: NÃO mude aqui. O preço oficial fica no Code.gs (tabela PRODUTOS)
+  //     e o app baixa de lá. O "preco" abaixo só é usado se a planilha estiver fora do ar.
   produtos: [
     { id: "gas",       nome: "Gás P13",               desc: "Botijão 13 kg (troca)",    preco: 128.00, emoji: "🔥", destaque: true,  aguas: 0 },
     { id: "agua",      nome: "Água 20L",              desc: "Galão 20 litros (troca)",  preco: 15.00,  emoji: "💧", destaque: true,  aguas: 1 },
-    { id: "1gas1agua", nome: "Combo 1 Gás + 1 Água",  desc: "P13 + 1 galão 20L",        preco: 143.00, emoji: "⚡", destaque: false, aguas: 1 },
-    { id: "1gas2agua", nome: "Combo 1 Gás + 2 Águas", desc: "P13 + 2 galões 20L",       preco: 158.00, emoji: "⚡", destaque: false, aguas: 2 }
+    { id: "1gas1agua", nome: "Combo 1 Gás + 1 Água",  desc: "P13 + 1 galão 20L",        preco: 142.00, emoji: "⚡", destaque: false, aguas: 1 },
+    { id: "1gas2agua", nome: "Combo 1 Gás + 2 Águas", desc: "P13 + 2 galões 20L",       preco: 157.00, emoji: "⚡", destaque: false, aguas: 2 }
   ],
-  qtdMax: 20,
+  qtdMax: 22, // 20 pagas + 2 grátis
 
   pagamentos: ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito"],
   chavePix: "seu-pix@email.com",
 
+  // Fidelidade SOMENTE PARA ÁGUA (regras calculadas pela planilha)
   fidelidade: {
     ativo: true,
     meta: 10,
-    premio: "1 Água 20L grátis",
-    limiteGuardadas: 2
+    premio: "1 Água 20L grátis"
   }
 };

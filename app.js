@@ -13,35 +13,27 @@
   const temApi = () => !!L.apiUrl && !/COLE_AQUI/.test(L.apiUrl);
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
-  const VERSAO_APP = 18;
-  const VERSAO_SITE = "28";
+  const VERSAO_APP = 17;
+  const VERSAO_SITE = "26";
 
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");
   css.textContent = `.banner-gratis{margin-top:14px;background:linear-gradient(135deg,#1fa855,#46c779);color:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 16px rgba(31,168,85,.3)}
     .banner-gratis.guardada{background:linear-gradient(135deg,#ff7a00,#ffa53d);box-shadow:0 6px 16px rgba(255,122,0,.3)}
     .banner-gratis b{font-size:1.05rem}.banner-gratis p{margin:6px 0 0;font-size:.9rem;line-height:1.4}
-    .galoes-info{background:#e8f1ff;color:#0b5ed7;border-radius:12px;padding:10px;text-align:center;font-size:.88rem;font-weight:600;margin:0 0 10px}
+    .galoes-info{background:#e8f1ff;color:#0b5ed7;border-radius:12px;padding:9px;text-align:center;font-size:.88rem;font-weight:600;margin:0 0 10px}
     .galoes-info.alerta{background:#fff1e6;color:#9a4a00}
-    .bloco-q{margin-top:10px;padding-top:10px;border-top:1px dashed #ffb070;color:#7a3e00}
-    .bloco-q.cartao{background:#fff8d6;border:2px solid #ffd166;border-radius:12px;padding:10px;margin:0 0 10px;color:#6b4b00}
-    .bloco-q.guarda{background:#fff1e6;border:2px solid #ff7a00;border-radius:12px;padding:10px;margin:0 0 10px;color:#7a3e00;border-top-style:solid}
+    .pergunta-galao{margin-top:10px;padding-top:10px;border-top:1px dashed #ffb070;color:#7a3e00}
     .opcoes{display:flex;gap:8px;margin-top:8px}
-    .opcoes button{flex:1;border:2px solid #ff7a00;background:#fff;color:#9a4a00;border-radius:10px;padding:11px 6px;font-weight:800;font-size:.92rem;line-height:1.25}
+    .opcoes button{flex:1;border:2px solid #ff7a00;background:#fff;color:#9a4a00;border-radius:10px;padding:11px 6px;font-weight:800;font-size:.95rem}
     .opcoes button.on{background:#1fa855;border-color:#1fa855;color:#fff}
-    .opcoes button.on.nao{background:#0b5ed7;border-color:#0b5ed7}
-    .opcoes button.on.ruim{background:#d93025;border-color:#d93025}
-    .btn-ajuste{width:100%;margin-top:8px;background:#ff7a00;color:#fff;border:0;border-radius:10px;padding:11px;font-weight:800;font-size:.95rem}
+    .opcoes button.on.nao{background:#d93025;border-color:#d93025}
     .aviso-nao{margin-top:8px;color:#a61b1b;font-weight:700}
-    .aviso-ok{margin-top:8px;color:#137a3c;font-weight:700}
     .versao-site{text-align:center;color:#9aa1b1;font-size:.75rem;margin:14px 0 4px}`;
   document.head.appendChild(css);
   const bannerGratis = document.createElement("div");
   bannerGratis.id = "bannerGratis"; bannerGratis.className = "banner-gratis hidden";
   $("#resumoEndereco").after(bannerGratis);
-  const shGuarda = document.createElement("div");
-  shGuarda.id = "shGuarda"; shGuarda.className = "hidden";
-  $("#chipsPag").before(shGuarda);
   const shGaloes = document.createElement("div");
   shGaloes.id = "shGaloes"; shGaloes.className = "galoes-info hidden";
   $("#shSelos").after(shGaloes);
@@ -49,7 +41,7 @@
 
   let cliente = ler(K.cli, null);
   let geo = cliente?.geo || null;
-  let atual = { produto: null, qtd: 1, pag: null, galao: null, novasAgora: null, ajustado: false };
+  let atual = { produto: null, qtd: 1, pag: null, galao: null };
   let enviando = false;
 
   function telNorm(t) {
@@ -80,6 +72,7 @@
   });
 
   // ---------- Catálogo: preços OFICIAIS vêm da planilha ----------
+  let precoAguaOficial = null;
   let catalogoCarregado = false;
   let ultimoCatalogo = 0;
 
@@ -94,7 +87,7 @@
     });
     if (cat.meta) L.fidelidade.meta = Number(cat.meta);
     if (cat.qtdMax) L.qtdMax = Number(cat.qtdMax);
-    if (cat.limiteGuardadas) L.fidelidade.limiteGuardadas = Number(cat.limiteGuardadas);
+    if (cat.precoAgua) precoAguaOficial = Number(cat.precoAgua);
     return mudou;
   }
 
@@ -295,7 +288,7 @@
       icone = "📦"; titulo = "Pedido entregue!";
       const sel = pagasDe(h);
       texto = `Obrigado pela preferência!` + (sel && fidAtiva() ? `<br>💧 Você ganhou <b>${plural(sel, "selo", "selos")}</b> no cartão da água.` : "");
-      if (h.guardada > 0) texto += `<br>🎁 ${h.guardada === 1 ? "Sua água grátis ficou guardada" : `Suas ${h.guardada} águas grátis ficaram guardadas`} na loja: ${h.guardada === 1 ? "vai" : "vão"} junto na sua próxima compra.`;
+      if (h.guardada > 0) texto += `<br>🎁 ${plural(h.guardada, "Sua água grátis ficou guardada", "Suas águas grátis ficaram guardadas")}: vai junto no seu próximo pedido. Separe um galão vazio a mais.`;
     }
     $("#alertaIcone").textContent = icone;
     $("#alertaTitulo").textContent = titulo;
@@ -310,8 +303,10 @@
     if (r.fidelidade) {
       const f = Object.assign({}, r.fidelidade);
       const fila = ler(K.fila, []);
-      f.premiosUsados = (Number(f.premiosUsados) || 0) + fila.reduce((s, x) => s + (Number(x.consumidas) || 0), 0);
-      f.guardadas = Math.max(0, (Number(f.guardadas) || 0) - fila.reduce((s, x) => s + (Number(x.credito) || 0), 0));
+      const reservadas = fila.reduce((s, x) => s + (Number(x.gratis) || 0), 0);
+      const extrasFila = fila.reduce((s, x) => s + (Number(x.extra) || 0), 0);
+      f.premiosUsados = (Number(f.premiosUsados) || 0) + reservadas;
+      f.guardadas = Math.max(0, (Number(f.guardadas) || 0) - extrasFila);
       gravar(K.fid, f);
     }
     if (Array.isArray(r.historico)) {
@@ -372,8 +367,8 @@
   const produtosVisiveis = () => L.produtos.filter((p) => !p.oculto);
   const produtoPorId = (id) => produtosVisiveis().find((p) => p.id === id);
   const aguasDe = (id, qtd) => (Number(L.produtos.find((p) => p.id === id)?.aguas) || 0) * (Number(qtd) || 1);
-  const qtdMax = () => Number(L.qtdMax) || 20;
-  const limiteGuardadas = () => Number(L.fidelidade.limiteGuardadas) || 2;
+  const precoAgua = () => precoAguaOficial ?? (Number(L.produtos.find((p) => p.id === "agua")?.preco) || 0);
+  const qtdMax = () => Number(L.qtdMax) || 22;
   const pagasDe = (h) => Math.max(0, (h.aguas ?? aguasDe(h.id, h.qtd)) - (Number(h.gratis) || 0));
 
   const fidAtiva = () => L.fidelidade.ativo && temApi();
@@ -382,51 +377,33 @@
   const guardadas = () => fidAtiva() ? Math.max(0, Number(fid().guardadas) || 0) : 0;
   const pagasPendentes = () => ler(K.hist, []).filter((h) => PENDENTE.includes(h.status)).reduce((s, h) => s + pagasDe(h), 0);
 
-  // Água grátis que o cliente já tem (guardada): vai JUNTO no próximo pedido
+  // Águas grátis que o cliente já tem (cartão completo ou guardada): vão JUNTO no próximo pedido
   function credito() {
     if (!fidAtiva()) return 0;
     const f = fid();
     return Math.max(0, Math.floor((Number(f.pedidos) || 0) / meta()) - (Number(f.premiosUsados) || 0));
   }
 
-  // Mesma regra do servidor: toda água pedida é paga; a grátis vai A MAIS
-  function calcularPedido(produto, qtd, novasAgora) {
+  // Mesma regra do servidor
+  function calcularPedido(produto, qtd) {
     const aguas = aguasDe(produto.id, qtd);
-    const c = credito();
-    let novas = 0;
+    const extra = credito();
+    let gratis = 0;
     if (fidAtiva() && aguas) {
-      const base = (Number(fid().pedidos) || 0) + pagasPendentes();
-      novas = Math.floor((base + aguas) / meta()) - Math.floor(base / meta());
+      const f = fid();
+      let selos = Number(f.pedidos) || 0, usados = (Number(f.premiosUsados) || 0) + extra;
+      for (let k = 0; k < aguas; k++) {
+        if (Math.floor(selos / meta()) > usados) { gratis++; usados++; }
+        else selos++;
+      }
     }
-    const guardar = novas > 0 && novasAgora === false ? Math.min(novas, limiteGuardadas()) : 0;
-    const novasJunto = novas - guardar;
-    const total = produto.preco * qtd;
-    return { aguas, credito: c, novas, guardar, novasJunto, extraJunto: c + novasJunto,
-      consumidas: c + novasJunto, total, galoes: aguas + c + novasJunto };
+    const cheio = produto.preco * qtd;
+    const total = Math.max(0, cheio - gratis * precoAgua());
+    return { aguas, gratis, extra, pagas: aguas - gratis, cheio, total, galoes: aguas + extra };
   }
 
-  // ORIENTAÇÃO: com água guardada, comprar menos água para usar o galão com a grátis
-  function sugestao(produto, qtd, n) {
-    if (!n) return null;
-    if (produto.id === "agua" && qtd - n >= 1) {
-      return { id: "agua", qtd: qtd - n,
-        txt: `Peça <b>${qtd - n}</b> em vez de ${qtd}: com ${n === 1 ? "a grátis" : `as ${n} grátis`} você recebe <b>${qtd} águas</b> e usa só os <b>${qtd} galões</b> que já tem.` };
-    }
-    if (qtd === 1 && produto.id === "1gas1agua" && produtoPorId("gas")) {
-      return { id: "gas", qtd: 1,
-        txt: `Peça <b>só o Gás</b> no lugar do combo: a água grátis vem no lugar da água do combo e usa o mesmo galão.` };
-    }
-    if (qtd === 1 && produto.id === "1gas2agua") {
-      if (n === 1 && produtoPorId("1gas1agua")) return { id: "1gas1agua", qtd: 1,
-        txt: `Peça o <b>Combo 1 Gás + 1 Água</b>: com a grátis você recebe 2 águas e usa os 2 galões que já tem.` };
-      if (n >= 2 && produtoPorId("gas")) return { id: "gas", qtd: 1,
-        txt: `Peça <b>só o Gás</b>: as 2 águas grátis vêm no lugar das águas do combo e usam os mesmos 2 galões.` };
-    }
-    return null;
-  }
-
-  const precisaConfirmarGalao = (c) => c.credito > 0 && guardadas() > 0;
-  const precisaEscolherNovas = (c) => c.novas > 0;
+  // A água grátis GUARDADA vai neste pedido? Então o cliente precisa confirmar o galão vazio
+  const precisaConfirmarGalao = (c) => c.extra > 0 && guardadas() > 0;
 
   // ---------- Home ----------
   function abrirHome() {
@@ -473,7 +450,7 @@
       const q = Math.min(Number(ult.qtd) || 1, qtdMax());
       btnR.textContent = `🔁 Repetir: ${q}x ${prodU.nome} • ${ult.pag}`;
       btnR.classList.remove("hidden");
-      btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
+      btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null });
     } else btnR.classList.add("hidden");
 
     renderPendente();
@@ -481,21 +458,20 @@
     renderHistorico();
   }
 
-  // Aviso: água grátis guardada na loja + orientação para a próxima compra
+  // Aviso (só informativo, sem botões): o cliente tem água grátis — vai junto no próximo pedido
   function renderBannerGratis() {
     const n = credito();
     if (!n) return bannerGratis.classList.add("hidden");
     const gd = Math.min(n, guardadas());
     const desde = fid().guardadasDesde;
-    const umaOuMais = n === 1 ? "1 água a menos" : `${n} águas a menos`;
     bannerGratis.className = "banner-gratis" + (gd ? " guardada" : "");
     bannerGratis.innerHTML = gd
       ? `<b>🎁 Você tem ${plural(n, "água grátis guardada", "águas grátis guardadas")} na loja!</b>
-        <p>Guardada${n > 1 ? "s" : ""}${desde ? " desde " + dia(desde) : ""}. ${n === 1 ? "Ela vai" : "Elas vão"} <b>junto na sua próxima compra</b> (gás ou água), sem custo.<br>
-        ⚠️ Água guardada <b>não pode ser guardada de novo</b>.<br>
-        💡 Sem galão a mais? Na próxima compra <b>peça ${umaOuMais}</b> (ou só o gás no lugar do combo): a grátis entra no lugar e usa o galão que você já tem.</p>`
+        <p>Ficou guardada${desde ? " desde " + dia(desde) : ""} porque faltou o galão vazio.
+        Ela vai <b>junto no seu próximo pedido</b> (gás ou água), sem custo. <b>Separe um galão vazio a mais.</b><br>
+        ⚠️ A água guardada não pode ser guardada de novo.</p>`
       : `<b>🎉 Você ganhou ${plural(n, "água grátis", "águas grátis")}!</b>
-        <p>${n === 1 ? "Ela vai" : "Elas vão"} <b>junto na sua próxima compra</b> (gás ou água), sem custo. Separe ${plural(n, "galão vazio", "galões vazios")} a mais.</p>`;
+        <p>Ela vai <b>junto no seu próximo pedido</b> (gás ou água), sem custo. Separe um galão vazio a mais.</p>`;
     bannerGratis.classList.remove("hidden");
   }
 
@@ -503,21 +479,18 @@
     const box = $("#cartaoFidelidade");
     if (!fidAtiva()) return box.classList.add("hidden");
     const f = fid(), M = meta();
-    const ent = Number(f.pedidos) || 0;
     const cred = credito();
-    const n = cred ? M : ent % M;
+    const n = cred ? M : (Number(f.pedidos) || 0) % M;
     const pend = pagasPendentes();
-    const completaPend = pend > 0 && Math.floor((ent + pend) / M) > Math.floor(ent / M);
     let selos = "";
     for (let i = 1; i <= M; i++) {
       const cls = i <= n ? "ok" : (!cred && i <= n + pend ? "pend" : "");
       selos += `<span class="selo ${cls}">${cls === "ok" ? "✓" : cls === "pend" ? "⏳" : i}</span>`;
     }
     box.innerHTML = `<h4>💧 Cartão fidelidade da Água</h4><div class="selos">${selos}</div>
-      <small>Cada água paga e entregue vale 1 selo. Com ${M} selos você ganha 1 água grátis, que vai <b>a mais</b> na compra (gás ou água).<br>
-      ${cred ? `🎁 Você tem ${plural(cred, "água grátis", "águas grátis")} para receber na próxima compra.` : `Você tem ${n} de ${M}.`}
-      ${pend ? `<br>⏳ ${plural(pend, "selo aguardando", "selos aguardando")} entrega.` : ""}
-      ${completaPend ? `<br>🎉 Seu pedido em andamento completa o cartão!` : ""}</small>`;
+      <small>Cada água paga e entregue vale 1 selo. Com ${M} selos você ganha 1 água grátis, que vai junto no seu próximo pedido (gás ou água). A água grátis não ganha selo.<br>
+      ${cred ? `🎁 Você tem ${plural(cred, "água grátis", "águas grátis")} para receber no próximo pedido.` : `Você tem ${n} de ${M}.`}
+      ${pend ? `<br>⏳ ${plural(pend, "selo aguardando", "selos aguardando")} entrega.` : ""}</small>`;
     box.classList.remove("hidden");
   }
 
@@ -550,16 +523,10 @@
   function abrirSheet(id, qtd) {
     const p = produtoPorId(id);
     if (!p || !cliente) return;
-    atual = { produto: p, qtd: Math.min(Math.max(1, qtd || 1), qtdMax()), galao: null, novasAgora: null, ajustado: false,
+    atual = { produto: p, qtd: Math.min(Math.max(1, qtd || 1), qtdMax()), galao: null,
       pag: L.pagamentos.includes(cliente.pagamento) ? cliente.pagamento : L.pagamentos[0] };
+    $("#shTitulo").textContent = `${p.emoji} ${p.nome}`;
     $("#obs").value = ""; $("#troco").value = "";
-    montarChips();
-    atualizarSheet();
-    $("#fundo").classList.remove("hidden");
-    $("#sheet").classList.add("aberto");
-    carregarCatalogo();
-  }
-  function montarChips() {
     const c = $("#chipsPag"); c.innerHTML = "";
     L.pagamentos.forEach((pg) => {
       const b = document.createElement("button");
@@ -567,151 +534,116 @@
       b.onclick = () => { atual.pag = pg; [...c.children].forEach((x) => x.classList.toggle("on", x === b)); atualizarSheet(); };
       c.appendChild(b);
     });
+    atualizarSheet();
+    $("#fundo").classList.remove("hidden");
+    $("#sheet").classList.add("aberto");
+    carregarCatalogo();
   }
   function fecharSheet() { $("#fundo").classList.add("hidden"); $("#sheet").classList.remove("aberto"); }
 
   function atualizarSheet() {
     if (!atual.produto) return;
-    $("#shTitulo").textContent = `${atual.produto.emoji} ${atual.produto.nome}`;
-    let c = calcularPedido(atual.produto, atual.qtd, atual.novasAgora);
-    if (!precisaEscolherNovas(c)) { atual.novasAgora = null; c = calcularPedido(atual.produto, atual.qtd, null); }
+    const c = calcularPedido(atual.produto, atual.qtd);
     $("#qtdValor").textContent = atual.qtd;
     $("#shTotal").textContent = brl(c.total);
-    $("#shTotalCheio").classList.add("hidden");
+    $("#shTotalCheio").textContent = brl(c.cheio);
+    $("#shTotalCheio").classList.toggle("hidden", !c.gratis);
     $("#troco").classList.toggle("hidden", atual.pag !== "Dinheiro");
-
-    // --- Aviso + orientação quando há água guardada na loja ---
-    const qGalao = precisaConfirmarGalao(c);
-    if (c.credito > 0) {
-      const sug = sugestao(atual.produto, atual.qtd, c.credito);
-      const gd = guardadas() > 0;
-      let h = `<div class="bloco-q guarda"><b>🎁 Você tem ${plural(c.credito, "água grátis", "águas grátis")} ${gd ? `guardada${c.credito > 1 ? "s" : ""} na loja` : "no cartão"}.</b><br>
-        ${c.credito === 1 ? "Ela vai" : "Elas vão"} junto neste pedido, sem custo.${gd ? `<br>⚠️ Água guardada <b>não pode ser guardada de novo</b>.` : ""}<br>
-        💧 Para receber tudo, você precisa de <b>${plural(c.galoes, "galão vazio", "galões vazios")}</b>.`;
-      if (sug && !atual.ajustado) {
-        h += `<br><br>💡 <b>Não tem ${plural(c.credito, "galão", "galões")} a mais?</b> ${sug.txt}
-          <button type="button" class="btn-ajuste" data-aj="1">👉 Ajustar meu pedido (paga ${brl(calcularPedido(produtoPorId(sug.id), sug.qtd, null).total)})</button>`;
-      } else if (atual.produto.id === "gas") {
-        h += `<br>💡 Separe ${plural(c.credito, "galão vazio", "galões vazios")} junto com o botijão.`;
-      }
-      if (atual.ajustado) h += `<div class="aviso-ok">✅ Pedido ajustado: a água grátis usa o galão que você já tem.</div>`;
-      h += `</div>`;
-      shGuarda.innerHTML = h;
-      shGuarda.classList.remove("hidden");
-      const bAj = shGuarda.querySelector("[data-aj]");
-      if (bAj) bAj.onclick = () => {
-        atual.produto = produtoPorId(sug.id); atual.qtd = sug.qtd; atual.galao = null; atual.ajustado = true;
-        atualizarSheet(); toast("Pedido ajustado ✅");
-      };
-    } else { shGuarda.classList.add("hidden"); shGuarda.innerHTML = ""; }
 
     const pr = $("#shPremio");
     const linhas = [];
-    if (c.credito) linhas.push(`🎁 + ${plural(c.credito, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} (sem custo)`);
-    if (c.novas && atual.novasAgora === true) linhas.push(`🎉 + ${plural(c.novasJunto, "Água 20L grátis do cartão vai junto", "Águas 20L grátis do cartão vão junto")} (sem custo)`);
-    if (c.novas && atual.novasAgora === false) {
-      linhas.push(`📦 ${c.guardar === 1 ? "1 água grátis fica guardada" : c.guardar + " águas grátis ficam guardadas"} para a próxima compra`);
-      if (c.novasJunto) linhas.push(`🎉 + ${plural(c.novasJunto, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} agora`);
-    }
+    if (c.extra) linhas.push(`🎁 + ${plural(c.extra, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} (sem custo)`);
+    if (c.gratis) linhas.push(`🎁 ${plural(c.gratis, "água grátis", "águas grátis")} neste pedido (−${brl(c.gratis * precoAgua())})`);
     pr.innerHTML = linhas.join("<br>");
     pr.classList.toggle("hidden", !linhas.length);
 
     const si = $("#shSelos");
-    si.textContent = `💧 Este pedido vale ${plural(c.aguas, "selo", "selos")} no cartão da água (após a entrega) • água grátis não ganha selo`;
+    si.textContent = `💧 Este pedido vale ${plural(c.pagas, "selo", "selos")} no cartão da água (após a entrega)` +
+      (c.gratis || c.extra ? " • água grátis não ganha selo" : "");
     si.classList.toggle("hidden", !(fidAtiva() && c.aguas > 0));
 
-    // --- Perguntas: cartão completo (agora ou guardar) e galão da água guardada ---
-    const qNovas = precisaEscolherNovas(c);
-    if (!qGalao) atual.galao = null;
-    let h = "";
-    if (qNovas) {
-      h += `<div class="bloco-q cartao"><b>🎉 Este pedido completa o seu cartão fidelidade!</b><br>
-        Você ganha <b>${plural(c.novas, "água 20L grátis", "águas 20L grátis")}</b> (a mais, sem custo). Como prefere receber?
-        <div class="opcoes">
-          <button type="button" data-n="agora" class="${atual.novasAgora === true ? "on" : ""}">💧 Agora<br><small>tenho +${plural(c.novas, "galão vazio", "galões vazios")}</small></button>
-          <button type="button" data-n="depois" class="${atual.novasAgora === false ? "on nao" : ""}">📦 Na próxima compra<br><small>não tenho ${c.novas === 1 ? "o galão" : "os galões"}</small></button>
-        </div>
-        ${atual.novasAgora === false ? `<div class="aviso-ok">📦 ${c.guardar === 1 ? "Fica guardada" : `Ficam ${c.guardar} guardadas`} na loja e ${c.guardar === 1 ? "vai" : "vão"} junto na sua próxima compra.<br>⚠️ Não ${c.guardar === 1 ? "poderá" : "poderão"} ser guardada${c.guardar === 1 ? "" : "s"} de novo: na próxima compra, peça ${c.guardar === 1 ? "1 água a menos" : `${c.guardar} águas a menos`} ou separe galões a mais.</div>` : ""}
-      </div>`;
-    }
+    // Galões vazios + verificação obrigatória quando a água GUARDADA vai neste pedido
+    const pergunta = precisaConfirmarGalao(c);
+    if (!pergunta) atual.galao = null;
+    shGaloes.className = "galoes-info";
     if (c.galoes > 0) {
-      h += `💧 Separe <b>${plural(c.galoes, "galão vazio", "galões vazios")}</b> para a troca${qNovas && atual.novasAgora === null ? " (depende da sua escolha acima)" : ""}`;
-    }
-    if (qGalao) {
-      h += `<div class="bloco-q"><b>Você vai ter ${plural(c.galoes, "galão vazio", "galões vazios")} na entrega?</b>
-        <div class="opcoes">
-          <button type="button" data-g="sim" class="${atual.galao === "sim" ? "on" : ""}">✅ Sim, tenho</button>
-          <button type="button" data-g="nao" class="${atual.galao === "nao" ? "on ruim" : ""}">❌ Não tenho</button>
-        </div>
-        ${atual.galao === "nao" ? `<div class="aviso-nao">⚠️ A água guardada não pode ser guardada de novo.<br>${sugestao(atual.produto, atual.qtd, c.credito) && !atual.ajustado ? "Use o botão <b>👉 Ajustar meu pedido</b> acima." : "Separe o galão antes de pedir. Se enviar assim, a loja vai combinar com você antes de confirmar."}</div>` : ""}
-      </div>`;
-    }
-    shGaloes.className = "galoes-info" + (qNovas || qGalao ? " alerta" : "");
-    shGaloes.innerHTML = h;
-    shGaloes.classList.toggle("hidden", !h);
-    shGaloes.querySelectorAll("button[data-n]").forEach((b) => {
-      b.onclick = () => { atual.novasAgora = b.dataset.n === "agora"; atual.galao = null; atualizarSheet(); };
-    });
-    shGaloes.querySelectorAll("button[data-g]").forEach((b) => {
-      b.onclick = () => { atual.galao = b.dataset.g; atualizarSheet(); };
-    });
+      let h = `💧 Separe <b>${plural(c.galoes, "galão vazio", "galões vazios")}</b> para a troca` +
+        (c.extra || c.gratis ? `<br>(inclui ${c.extra + c.gratis === 1 ? "o galão da água grátis" : "os galões das águas grátis"})` : "");
+      if (pergunta) {
+        shGaloes.classList.add("alerta");
+        h += `<div class="pergunta-galao"><b>🎁 Sua água grátis guardada vai neste pedido.</b><br>
+          Você vai ter <b>${plural(c.galoes, "galão vazio", "galões vazios")}</b> para a troca na entrega?
+          <div class="opcoes">
+            <button type="button" data-g="sim" class="${atual.galao === "sim" ? "on" : ""}">✅ Sim, tenho</button>
+            <button type="button" data-g="nao" class="${atual.galao === "nao" ? "on nao" : ""}">❌ Não tenho</button>
+          </div></div>`;
+        if (atual.galao === "nao") {
+          h += `<div class="aviso-nao">⚠️ A água guardada não pode ser guardada de novo.<br>
+            Se puder, separe o galão antes de pedir. Se enviar assim, a loja vai combinar com você antes de confirmar.</div>`;
+        }
+      }
+      shGaloes.innerHTML = h;
+      shGaloes.querySelectorAll("button[data-g]").forEach((b) => {
+        b.onclick = () => { atual.galao = b.dataset.g; atualizarSheet(); };
+      });
+    } else shGaloes.classList.add("hidden");
 
     const bE = $("#btnEnviar");
-    const falta = (qNovas && atual.novasAgora === null) ? "☝️ Escolha como receber a água grátis"
-      : (qGalao && !atual.galao) ? "☝️ Responda sobre o galão vazio" : "";
-    bE.disabled = !!falta;
-    bE.textContent = falta || "Pedir pelo WhatsApp";
+    const bloqueado = pergunta && !atual.galao;
+    bE.disabled = bloqueado;
+    bE.textContent = bloqueado ? "☝️ Responda sobre o galão vazio" : "Pedir pelo WhatsApp";
   }
-  $("#mais").onclick = () => { if (atual.qtd < qtdMax()) { atual.qtd++; atual.ajustado = false; } atualizarSheet(); };
-  $("#menos").onclick = () => { if (atual.qtd > 1) { atual.qtd--; atual.ajustado = false; } atualizarSheet(); };
+  $("#mais").onclick = () => { if (atual.qtd < qtdMax()) atual.qtd++; atualizarSheet(); };
+  $("#menos").onclick = () => { if (atual.qtd > 1) atual.qtd--; atualizarSheet(); };
   $("#fundo").onclick = fecharSheet;
   $("#btnCancelar").onclick = fecharSheet;
   $("#btnEnviar").onclick = () => enviar({ ...atual, obs: $("#obs").value.trim(), troco: $("#troco").value.trim() }, true);
 
   // ---------- Envio: registra na planilha + abre WhatsApp ----------
-  async function enviar({ produto, qtd, pag, obs, troco, galao, novasAgora }, daTela) {
+  async function enviar({ produto, qtd, pag, obs, troco, galao }, daTela) {
     if (!produto) return toast("Produto indisponível.");
     if (enviando) return;
     enviando = true;
 
     if (temApi()) {
-      const antes = calcularPedido(produto, qtd, novasAgora).total;
+      const antes = calcularPedido(produto, qtd).total;
       const btn = $("#btnEnviar"); btn.disabled = true;
       await Promise.race([carregarCatalogo(), espera(4000)]);
       btn.disabled = false;
       produto = produtoPorId(produto.id);
       if (!produto) { enviando = false; fecharSheet(); return toast("Produto indisponível no momento."); }
-      const depois = calcularPedido(produto, qtd, novasAgora).total;
+      const depois = calcularPedido(produto, qtd).total;
       if (daTela && Math.abs(antes - depois) > 0.009) {
         enviando = false; atual.produto = produto; atualizarSheet();
         return toast(`Preço atualizado: total ${brl(depois)}. Confira e toque em Pedir novamente.`);
       }
     }
 
-    const calc = calcularPedido(produto, qtd, novasAgora);
-    // Com água guardada ou cartão completando, o pedido passa SEMPRE pela tela (orientação + perguntas)
-    if ((precisaEscolherNovas(calc) && novasAgora == null) || (precisaConfirmarGalao(calc) && !galao)) {
+    const calc = calcularPedido(produto, qtd);
+
+    // Água grátis guardada vai junto: o cliente precisa responder se tem o galão vazio
+    const precisa = precisaConfirmarGalao(calc);
+    if (precisa && !galao) {
       enviando = false;
       if (!daTela) abrirSheet(produto.id, qtd); else atualizarSheet();
-      return toast("Você tem água grátis: confira as orientações antes de pedir.");
+      return toast("Antes de pedir, responda se você tem o galão vazio para a água grátis.");
     }
-    const marcaGalao = precisaConfirmarGalao(calc)
+    const marcaGalao = precisa
       ? (galao === "sim"
         ? `✅ Cliente confirmou ter ${plural(calc.galoes, "galão vazio", "galões vazios")}`
         : `⚠️ Cliente NÃO tem galão vazio para a água grátis guardada`)
       : "";
 
+    const gd = Math.min(guardadas(), calc.extra);
     const codigo = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 4)).toUpperCase();
     const c = cliente;
 
     const linhas = [
       `🛒 *NOVO PEDIDO #${codigo}*`,
       ``,
-      `*${qtd}x ${produto.nome}* — ${brl(calc.total)}`,
-      calc.credito ? `🎁 *+ ${plural(calc.credito, "Água 20L grátis", "Águas 20L grátis")} junto — ${calc.credito === 1 ? "estava guardada" : "estavam guardadas"} (sem custo)*` : null,
-      calc.novas ? `🎉 *Este pedido completa o cartão fidelidade: ${plural(calc.novas, "água grátis", "águas grátis")}*` : null,
-      calc.novasJunto ? `🎁 *+ ${plural(calc.novasJunto, "Água 20L grátis", "Águas 20L grátis")} junto agora (sem custo)*` : null,
-      calc.guardar ? `📦 *${calc.guardar === 1 ? "1 água grátis guardada" : calc.guardar + " águas grátis guardadas"} para a próxima compra (cliente sem galão extra)*` : null,
+      `*${qtd}x ${produto.nome}* — ${brl(calc.cheio)}`,
+      calc.gratis ? `🎁 *${plural(calc.gratis, "Água grátis", "Águas grátis")} no pedido (cartão fidelidade):* −${brl(calc.gratis * precoAgua())}` : null,
+      calc.extra ? `🎁 *+ ${plural(calc.extra, "Água 20L grátis", "Águas 20L grátis")} junto (cartão fidelidade, sem custo)*` + (gd ? " — estava guardada" : "") : null,
       `💰 *Total a pagar: ${brl(calc.total)}*`,
       calc.galoes ? `💧 Galões vazios para troca: ${calc.galoes}` : null,
       marcaGalao ? `*${marcaGalao}*` : null,
@@ -731,19 +663,17 @@
     if (chaves.length > 20) chaves.slice(0, chaves.length - 20).forEach((k) => delete msgs[k]);
     gravar(K.msgs, msgs);
 
-    const ex = calc.extraJunto;
     const hist = ler(K.hist, []);
     hist.unshift({ codigo, id: produto.id,
-      nome: produto.nome + (ex ? ` + ${plural(ex, "Água grátis", "Águas grátis")}` : "") +
-        (calc.guardar ? ` (${calc.guardar} grátis guardada${calc.guardar > 1 ? "s" : ""})` : ""),
+      nome: produto.nome + (calc.extra ? ` + ${plural(calc.extra, "Água grátis", "Águas grátis")}` : ""),
       qtd, pag, total: calc.total, data: Date.now(),
-      status: temApi() ? "Novo" : "", aguas: calc.aguas + ex, gratis: ex, extra: ex, guardada: calc.guardar, novas: calc.novas });
+      status: temApi() ? "Novo" : "", aguas: calc.galoes, gratis: calc.gratis + calc.extra, extra: calc.extra });
     gravar(K.hist, hist.slice(0, 50));
 
-    if (calc.consumidas || calc.credito) {
+    if (calc.gratis + calc.extra) {
       const f = fid();
-      f.premiosUsados = (Number(f.premiosUsados) || 0) + calc.consumidas;
-      f.guardadas = Math.max(0, (Number(f.guardadas) || 0) - calc.credito);
+      f.premiosUsados = (Number(f.premiosUsados) || 0) + calc.gratis + calc.extra;
+      f.guardadas = Math.max(0, (Number(f.guardadas) || 0) - calc.extra);
       gravar(K.fid, f);
     }
 
@@ -751,11 +681,11 @@
     renderHome();
 
     if (temApi()) {
+      // A resposta do galão vai na frente da observação (o painel da loja lê esse texto)
       const obsPlanilha = [marcaGalao, obs].filter(Boolean).join(" | ");
       const fila = ler(K.fila, []);
       fila.push({ codigo, id: produto.id, nome: produto.nome, qtd, pag, troco, obs: obsPlanilha,
-        novasAgora: calc.novas ? novasAgora !== false : undefined,
-        consumidas: calc.consumidas, credito: calc.credito, totalApp: calc.total });
+        gratis: calc.gratis + calc.extra, extra: calc.extra, totalApp: calc.total });
       gravar(K.fila, fila);
       toast("Registrando pedido...");
       await Promise.race([enviarFila(), espera(3500)]);
@@ -777,7 +707,7 @@
       if (!h) return toast("Pedido não encontrado.");
       const c = cliente;
       texto = [`🛒 *PEDIDO #${codigo}* (reenvio)`, ``, `*${h.qtd}x ${h.nome}* — total ${brl(h.total)}`,
-        h.gratis ? `🎁 ${plural(h.gratis, "água grátis", "águas grátis")} junto (cartão fidelidade)` : null,
+        h.gratis ? `🎁 ${plural(h.gratis, "água grátis", "águas grátis")} (cartão fidelidade)` : null,
         `💳 Pagamento: ${h.pag}`, ``,
         `👤 ${c.nome} • ${c.telefone}`, `📍 ${enderecoTexto(c)}`, c.referencia ? `Ref.: ${c.referencia}` : null,
         c.geo ? `🗺️ https://maps.google.com/?q=${c.geo.lat},${c.geo.lng}` : null].filter((x) => x !== null).join("\n");
@@ -851,18 +781,17 @@
     box.innerHTML = "";
     box.className = "pendente" + (p.status === "Confirmado" ? " ok" : p.status === "Saiu para entrega" ? " rota" : "");
     const t = document.createElement("p");
-    let extra = p.aguas > 0 ? `<br>💧 Separe ${plural(p.aguas, "galão vazio", "galões vazios")} para a troca.` : "";
-    if (p.guardada > 0) extra += `<br>📦 ${p.guardada === 1 ? "1 água grátis ficará guardada" : p.guardada + " águas grátis ficarão guardadas"} para a sua próxima compra.`;
+    const galoes = p.aguas > 0 ? `<br>💧 Separe ${plural(p.aguas, "galão vazio", "galões vazios")} para a troca.` : "";
     if (p.status === "Novo") {
-      t.innerHTML = `⏳ <b></b> aguardando confirmação da loja.${extra}<br>Não conseguiu enviar a mensagem no WhatsApp? Reenvie ou cancele:`;
+      t.innerHTML = `⏳ <b></b> aguardando confirmação da loja.${galoes}<br>Não conseguiu enviar a mensagem no WhatsApp? Reenvie ou cancele:`;
       t.querySelector("b").textContent = `Pedido ${p.qtd}x ${p.nome}`;
       box.append(t, botoesPendente(p.codigo));
     } else if (p.status === "Confirmado") {
-      t.innerHTML = `✅ <b></b> confirmado pela loja!<br>🛵 Previsão de entrega: ${L.tempoEntrega}.${extra}`;
+      t.innerHTML = `✅ <b></b> confirmado pela loja!<br>🛵 Previsão de entrega: ${L.tempoEntrega}.${galoes}`;
       t.querySelector("b").textContent = `Pedido ${p.qtd}x ${p.nome}`;
       box.append(t);
     } else {
-      t.innerHTML = `🛵 <b></b> saiu para entrega e está a caminho!${extra}`;
+      t.innerHTML = `🛵 <b></b> saiu para entrega e está a caminho!${galoes}`;
       t.querySelector("b").textContent = `Pedido ${p.qtd}x ${p.nome}`;
       box.append(t);
     }

@@ -4,6 +4,8 @@
  *  vazio para a água grátis. NÃO altera nenhuma outra lógica do painel.
  *  Carregar DEPOIS do loja.js:  <script src="galao-loja.js?v=1"></script>
  * ===================================================================== */
+<script src="loja.js?v=24"></script>
+<script src="galao-loja.js?v=1"></script>
 (() => {
   "use strict";
   const lista = document.querySelector("#lista");

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5ed7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Piauí Gás">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Piauí Gás</title>
+<link rel="stylesheet" href="style.css?v=28">
+<script>
+  window.__bip = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    window.__bip = e;
+    window.dispatchEvent(new Event("instalacao-disponivel"));
+  });
+</script>
+</head>
+<body>
+
+<header class="topo">
+  <div>
+    <h1 id="lojaNome">Piauí Gás</h1>
+    <p id="lojaSlogan"></p>
+  </div>
+  <button id="btnPerfil" class="icone" aria-label="Meus dados">👤</button>
+</header>
+
+<div id="barraInstalar" class="barra-instalar hidden">
+  <span>📲 <b>Instale para não perder seu histórico</b></span>
+  <button id="btnInstalar" type="button">Instalar</button>
+</div>
+<div id="barraInstalarIOS" class="barra-instalar hidden">
+  <span>📲 <b>Instale para não perder seu histórico:</b> toque em <b>Compartilhar ⬆️</b> e em <b>Adicionar à Tela de Início</b></span>
+</div>
+
+<div id="avisoHorario" class="aviso hidden"></div>
+
+<section id="telaCadastro" class="tela hidden">
+  <h2>Cadastre seu endereço uma vez</h2>
+  <p class="sub">Depois disso, é só 1 toque para pedir.</p>
+  <button type="button" id="btnJaSou" class="sec">🔄 Já pedi antes / troquei de celular</button>
+  <form id="formCadastro" autocomplete="on">
+    <label>Seu nome<input name="nome" required autocomplete="name"></label>
+    <label>Telefone<input name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 9...." required></label>
+    <label>CEP<input name="cep" inputmode="numeric" maxlength="9" placeholder="00000-000"></label>
+    <label>Rua<input name="rua" required autocomplete="address-line1"></label>
+    <div class="linha">
+      <label>Número<input name="numero" required inputmode="numeric"></label>
+      <label>Complemento<input name="complemento" placeholder="Apto, bloco..."></label>
+    </div>
+    <label>Bairro<input name="bairro" required></label>
+    <label>Ponto de referência<input name="referencia" placeholder="Ex.: portão azul"></label>
+    <label>Pagamento preferido<select name="pagamento" id="selPagCad"></select></label>
+    <button type="button" id="btnGeo" class="sec">📍 Anexar minha localização (opcional)</button>
+    <small id="geoStatus"></small>
+    <button type="submit" class="pri">Salvar e continuar</button>
+  </form>
+</section>
+
+<section id="telaRecuperar" class="tela hidden">
+  <h2>Recuperar meus dados</h2>
+  <p class="sub" id="recMsg">Informe o telefone cadastrado e o número da casa.</p>
+  <form id="formRecuperar">
+    <label>Telefone com DDD<input name="tel" type="tel" inputmode="tel" required></label>
+    <label>Número da casa<input name="numero" required></label>
+    <button type="submit" class="pri">Recuperar</button>
+  </form>
+  <button type="button" id="btnVoltarCad" class="link">Sou cliente novo</button>
+</section>
+
+<section id="telaHome" class="tela hidden">
+  <div class="endereco" id="resumoEndereco"></div>
+  <div id="pendente" class="pendente hidden"></div>
+  <button id="btnRepetir" class="repetir hidden"></button>
+  <div class="grade" id="gradeDestaque"></div>
+  <div class="lista" id="listaOutros"></div>
+  <div id="cartaoFidelidade" class="fidelidade hidden"></div>
+  <div class="rodape-info">
+    <span id="infoEntrega"></span>
+    <a id="linkLigar" href="#">📞 Ligar</a>
+  </div>
+  <details class="historico">
+    <summary>Meus pedidos</summary>
+    <ul id="listaHistorico"></ul>
+  </details>
+</section>
+
+<div id="fundo" class="fundo hidden"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true">
+  <div class="puxador"></div>
+  <h3 id="shTitulo"></h3>
+  <div class="qtd">
+    <button id="menos" type="button" aria-label="Diminuir">−</button>
+    <span id="qtdValor">1</span>
+    <button id="mais" type="button" aria-label="Aumentar">+</button>
+  </div>
+  <div class="chips" id="chipsPag"></div>
+  <input id="troco" class="hidden" inputmode="decimal" placeholder="Troco para quanto? (opcional)">
+  <input id="obs" placeholder="Observação (opcional)">
+  <div id="shPremio" class="premio hidden"></div>
+  <div class="total">Total: <s id="shTotalCheio" class="hidden"></s> <b id="shTotal"></b></div>
+  <div id="shSelos" class="selos-info hidden"></div>
+  <button id="btnEnviar" type="button" class="pri grande">Pedir pelo WhatsApp</button>
+  <button id="btnCancelar" type="button" class="link">Cancelar</button>
+</div>
+
+<div id="alertaStatus" class="alerta-status hidden" role="alertdialog" aria-live="assertive">
+  <div class="alerta-box">
+    <div class="alerta-icone" id="alertaIcone"></div>
+    <h3 id="alertaTitulo"></h3>
+    <p id="alertaTexto"></p>
+    <button id="alertaOk" type="button" class="pri">OK</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="config.js?v=28"></script>
+<script src="app.js?v=28"></script>
+</body>
+</html>

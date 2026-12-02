@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Atualizando o app...</title>
+<style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px 20px;color:#1d2433}</style>
+</head>
+<body>
+<h2>🔄 Atualizando o app...</h2>
+<p id="msg">Limpando a versão antiga. Aguarde.</p>
+<script>
+// Remove o service worker e o cache de arquivos antigos.
+// NÃO apaga cadastro, histórico nem cartão fidelidade.
+(async () => {
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if (window.caches) {
+      const ks = await caches.keys();
+      await Promise.all(ks.map((k) => caches.delete(k)));
+    }
+    document.getElementById("msg").textContent = "Pronto! Abrindo a versão nova...";
+  } catch (e) {
+    document.getElementById("msg").textContent = "Não foi possível limpar automaticamente. Feche e abra o app.";
+  }
+  setTimeout(() => location.replace("./index.html?atualizado=" + Date.now()), 1200);
+})();
+</script>
+</body>
+</html>

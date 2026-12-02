@@ -3,7 +3,7 @@
   const L = window.LOJA;
   const $ = (s) => document.querySelector(s);
   const KPIN = "ga_loja_pin";
-  const VERSAO_SITE = "30";
+  const VERSAO_SITE = "31";
   const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hora = (t) => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
@@ -286,7 +286,7 @@
 
     if (ATIVOS.includes(p.status) && gratisTotal(p) > 0) {
       const g = (acao, txt, c) => `<button class="${c}" data-guardar="${acao}" data-cod="${esc(p.codigo)}" data-tel="${esc(p.tel)}">${txt}</button>`;
-      if (gratisEntregue(p) > 0 && p.maxGuardar > (p.adiada || 0)) bts += g("guardar", "💧 Cliente sem galão: guardar grátis", "guardar full");
+      if (gratisEntregue(p) > 0 && p.maxGuardar > (p.adiada || 0) && galaoResp(p) !== "sim") bts += g("guardar", "💧 Cliente sem galão: guardar grátis", "guardar full");
       if (p.adiada > 0) bts += g("desfazer", "↩ Cliente tem galão: entregar grátis agora", "cancelar full");
     }
 
@@ -384,7 +384,7 @@
       let msg = `Confirmar ENTREGA do pedido #${codigo}?\nIsso marca os selos no cartão do cliente.`;
       if (gratisEntregue(p) > 0) {
         msg += `\n\n🎁 Este pedido tem ${plural(gratisEntregue(p), "água grátis", "águas grátis")} (${plural(galoesEntregar(p), "galão", "galões")} no total). O cliente tinha os galões vazios?`;
-        msg += p.maxGuardar > (p.adiada || 0)
+        msg += (p.maxGuardar > (p.adiada || 0) && galaoResp(p) !== "sim")
           ? `\nSe NÃO tinha, cancele aqui e toque em "💧 Cliente sem galão".`
           : `\n🔒 Esta água grátis não pode ser guardada: precisa ser entregue.`;
       }

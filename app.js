@@ -14,7 +14,7 @@
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
   const VERSAO_APP = 18;
-  const VERSAO_SITE = "30";
+  const VERSAO_SITE = "31";
 
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");

@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Painel da Loja</title>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=28">
 <style>
   .topo{background:#1d2433}
   .login{max-width:360px;margin:40px auto;padding:0 16px;text-align:center}
@@ -56,7 +56,6 @@
 </style>
 </head>
 <body>
-
 <header class="topo">
   <div>
     <h1>🏪 Painel da Loja</h1>
@@ -64,7 +63,6 @@
   </div>
   <button id="btnSair" class="icone hidden" aria-label="Sair">⎋</button>
 </header>
-
 <section id="telaLogin" class="login">
   <h2>Acesso da atendente</h2>
   <p class="sub">Digite o PIN da loja</p>
@@ -74,7 +72,6 @@
   </form>
   <p id="loginMsg" class="sub" style="margin-top:12px"></p>
 </section>
-
 <section id="telaPainel" class="tela hidden">
   <button id="btnSom" class="som">🔔 Toque aqui para ativar o alerta sonoro de novos pedidos</button>
   <div class="abas" id="abas"></div>
@@ -82,10 +79,9 @@
   <div class="status-con" id="statusCon"></div>
   <div id="lista"></div>
 </section>
-
 <div id="toast" class="toast"></div>
-
-<script src="config.js?v=26"></script>
-<script src="loja.js?v=26"></script>
+<script src="config.js?v=28"></script>
+<script src="loja.js?v=28"></script>
+<script src="galao-loja.js?v=1"></script>
 </body>
 </html>

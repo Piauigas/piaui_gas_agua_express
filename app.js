@@ -14,7 +14,8 @@
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
   const VERSAO_APP = 18;
-  const VERSAO_SITE = "29";
+  const VERSAO_SITE = "30";
+
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");
   css.textContent = `.banner-gratis{margin-top:14px;background:linear-gradient(135deg,#1fa855,#46c779);color:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 16px rgba(31,168,85,.3)}
@@ -45,15 +46,18 @@
   shGaloes.id = "shGaloes"; shGaloes.className = "galoes-info hidden";
   $("#shSelos").after(shGaloes);
   { const v = document.createElement("p"); v.className = "versao-site"; v.textContent = "Versão " + VERSAO_SITE; $("#telaHome").appendChild(v); }
+
   let cliente = ler(K.cli, null);
   let geo = cliente?.geo || null;
   let atual = { produto: null, qtd: 1, pag: null, galao: null, novasAgora: null, ajustado: false };
   let enviando = false;
+
   function telNorm(t) {
     let d = String(t || "").replace(/\D/g, "");
     if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
     return d;
   }
+
   // ---------- API (Google Apps Script) ----------
   function comTimeout(p, ms) {
     return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
@@ -74,9 +78,11 @@
     telefone: c.telefone, nome: c.nome, cep: c.cep, rua: c.rua, numero: c.numero, complemento: c.complemento,
     bairro: c.bairro, referencia: c.referencia, pagamento: c.pagamento, lat: c.geo?.lat || "", lng: c.geo?.lng || ""
   });
+
   // ---------- Catálogo: preços OFICIAIS vêm da planilha ----------
   let catalogoCarregado = false;
   let ultimoCatalogo = 0;
+
   function aplicarCatalogo(cat) {
     if (!cat || !cat.produtos) return false;
     let mudou = false;
@@ -91,6 +97,7 @@
     if (cat.limiteGuardadas) L.fidelidade.limiteGuardadas = Number(cat.limiteGuardadas);
     return mudou;
   }
+
   async function carregarCatalogo(forcar) {
     if (!temApi()) return false;
     if (!forcar && catalogoCarregado && Date.now() - ultimoCatalogo < 5 * 60 * 1000) return true;
@@ -107,7 +114,9 @@
       return true;
     } catch { return false; }
   }
+
   aplicarCatalogo(ler(K.cat, null));
+
   // ---------- Cabeçalho ----------
   $("#lojaNome").textContent = L.nome;
   $("#lojaSlogan").textContent = L.slogan;
@@ -115,6 +124,7 @@
   $("#infoEntrega").textContent = "🛵 Entrega em " + L.tempoEntrega;
   $("#linkLigar").href = "tel:" + L.telefone.replace(/\D/g, "");
   if (!temApi()) $("#btnJaSou").classList.add("hidden");
+
   // ---------- Horário ----------
   function aberto() {
     const d = new Date(), h = L.horario[d.getDay()];
@@ -130,15 +140,18 @@
       ". Você pode enviar o pedido e atendemos assim que abrirmos.";
     av.classList.remove("hidden");
   }
+
   // ---------- Navegação ----------
   function mostrar(id) {
     ["#telaCadastro", "#telaRecuperar", "#telaHome"].forEach((t) => $(t).classList.toggle("hidden", t !== id));
     window.scrollTo(0, 0);
   }
   function naHome() { return !$("#telaHome").classList.contains("hidden"); }
+
   // ---------- Cadastro ----------
   const selCad = $("#selPagCad");
   L.pagamentos.forEach((p) => selCad.add(new Option(p, p)));
+
   function abrirCadastro() {
     mostrar("#telaCadastro");
     const f = $("#formCadastro");
@@ -147,6 +160,7 @@
     });
     $("#geoStatus").textContent = geo ? "✅ Localização anexada" : "";
   }
+
   $("#formCadastro").elements.cep.addEventListener("input", async (e) => {
     const cep = e.target.value.replace(/\D/g, "");
     if (cep.length !== 8) return;
@@ -160,6 +174,7 @@
       f.elements.numero.focus();
     } catch { /* offline: segue manual */ }
   });
+
   $("#btnGeo").addEventListener("click", () => {
     if (!navigator.geolocation) return ($("#geoStatus").textContent = "Seu aparelho não suporta localização.");
     $("#geoStatus").textContent = "Obtendo localização...";
@@ -170,6 +185,7 @@
       { enableHighAccuracy: true, timeout: 10000 }
     );
   });
+
   $("#formCadastro").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector("button[type=submit]");
@@ -177,10 +193,12 @@
     Object.keys(dados).forEach((k) => (dados[k] = String(dados[k]).trim()));
     dados.telefone = telNorm(dados.telefone);
     if (![10, 11].includes(dados.telefone.length)) return toast("Informe o telefone com DDD.");
+
     dados.geo = geo;
     const trocouTel = !!cliente && cliente.telefone !== dados.telefone;
     dados.token = trocouTel ? "" : (cliente?.token || "");
     dados.sincronizado = false;
+
     if (temApi()) {
       btn.disabled = true; btn.textContent = "Salvando...";
       try {
@@ -195,6 +213,7 @@
       }
       btn.disabled = false; btn.textContent = "Salvar e continuar";
     }
+
     if (trocouTel) { gravar(K.hist, []); gravar(K.fid, { pedidos: 0, premiosUsados: 0 }); gravar(K.avisos, {}); gravar(K.fila, []); }
     cliente = dados;
     gravar(K.cli, cliente);
@@ -202,9 +221,11 @@
     abrirHome();
     sincronizar();
   });
+
   $("#btnPerfil").addEventListener("click", abrirCadastro);
   $("#btnJaSou").addEventListener("click", () => abrirRecuperar(""));
   $("#btnVoltarCad").addEventListener("click", abrirCadastro);
+
   // ---------- Recuperar ----------
   function abrirRecuperar(tel, msg) {
     mostrar("#telaRecuperar");
@@ -214,6 +235,7 @@
     $("#recMsg").textContent = msg || "Informe o telefone cadastrado e o número da casa.";
     (tel ? f.elements.numero : f.elements.tel).focus();
   }
+
   $("#formRecuperar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, btn = f.querySelector("button[type=submit]");
@@ -240,6 +262,7 @@
     }
     btn.disabled = false; btn.textContent = "Recuperar";
   });
+
   // ---------- Avisos de mudança de status ----------
   const RECENTE = 12 * 3600 * 1000;
   function verificarAvisos(historico, silencioso) {
@@ -257,6 +280,7 @@
     gravar(K.avisos, avisos);
     if (mostrarH) avisoStatus(mostrarH);
   }
+
   function avisoStatus(h) {
     const item = `${h.qtd}x ${h.nome}`;
     let icone, titulo, texto;
@@ -280,6 +304,7 @@
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
   $("#alertaOk").onclick = () => $("#alertaStatus").classList.add("hidden");
+
   // ---------- Sincronização ----------
   function aplicarEstado(r, forcar, silencioso) {
     if (r.fidelidade) {
@@ -295,6 +320,7 @@
     }
     if (naHome()) renderHome();
   }
+
   let filaEmAndamento = null;
   function enviarFila() {
     if (filaEmAndamento) return filaEmAndamento;
@@ -312,6 +338,7 @@
     })().catch(() => {}).finally(() => { filaEmAndamento = null; });
     return filaEmAndamento;
   }
+
   let sincronizando = false;
   async function sincronizar() {
     if (!temApi() || !cliente?.telefone || sincronizando) return;
@@ -331,6 +358,7 @@
     } catch { /* offline */ }
     finally { sincronizando = false; }
   }
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") { carregarCatalogo(); sincronizar(); }
   });
@@ -338,6 +366,7 @@
   setInterval(() => {
     if (document.visibilityState === "visible" && ler(K.hist, []).some((h) => PENDENTE.includes(h.status))) sincronizar();
   }, 20000);
+
   // ---------- Produtos / fidelidade ----------
   const enderecoTexto = (c) => `${c.rua}, ${c.numero}${c.complemento ? " - " + c.complemento : ""} – ${c.bairro}`;
   const produtosVisiveis = () => L.produtos.filter((p) => !p.oculto);
@@ -346,17 +375,20 @@
   const qtdMax = () => Number(L.qtdMax) || 20;
   const limiteGuardadas = () => Number(L.fidelidade.limiteGuardadas) || 2;
   const pagasDe = (h) => Math.max(0, (h.aguas ?? aguasDe(h.id, h.qtd)) - (Number(h.gratis) || 0));
+
   const fidAtiva = () => L.fidelidade.ativo && temApi();
   const fid = () => ler(K.fid, { pedidos: 0, premiosUsados: 0 });
   const meta = () => L.fidelidade.meta;
   const guardadas = () => fidAtiva() ? Math.max(0, Number(fid().guardadas) || 0) : 0;
   const pagasPendentes = () => ler(K.hist, []).filter((h) => PENDENTE.includes(h.status)).reduce((s, h) => s + pagasDe(h), 0);
+
   // Água grátis que o cliente já tem (guardada): vai JUNTO no próximo pedido
   function credito() {
     if (!fidAtiva()) return 0;
     const f = fid();
     return Math.max(0, Math.floor((Number(f.pedidos) || 0) / meta()) - (Number(f.premiosUsados) || 0));
   }
+
   // Mesma regra do servidor: toda água pedida é paga; a grátis vai A MAIS
   function calcularPedido(produto, qtd, novasAgora) {
     const aguas = aguasDe(produto.id, qtd);
@@ -372,6 +404,7 @@
     return { aguas, credito: c, novas, guardar, novasJunto, extraJunto: c + novasJunto,
       consumidas: c + novasJunto, total, galoes: aguas + c + novasJunto };
   }
+
   // ORIENTAÇÃO: com água guardada, comprar menos água para usar o galão com a grátis
   function sugestao(produto, qtd, n) {
     if (!n) return null;
@@ -391,19 +424,24 @@
     }
     return null;
   }
+
   const precisaConfirmarGalao = (c) => c.credito > 0 && guardadas() > 0;
   const precisaEscolherNovas = (c) => c.novas > 0;
+
   // ---------- Home ----------
   function abrirHome() {
     mostrar("#telaHome");
     renderHome();
   }
+
   function renderHome() {
     if (!cliente) return;
     $("#resumoEndereco").innerHTML = `<span>Entregar em<br><b></b></span><button type="button">Alterar</button>`;
     $("#resumoEndereco b").textContent = enderecoTexto(cliente);
     $("#resumoEndereco button").onclick = abrirCadastro;
+
     renderBannerGratis();
+
     const g = $("#gradeDestaque"), l = $("#listaOutros");
     g.innerHTML = ""; l.innerHTML = "";
     const temCred = credito() > 0;
@@ -427,6 +465,7 @@
       b.querySelector(".ds").textContent = p.desc;
       b.onclick = () => abrirSheet(p.id);
     });
+
     const ult = ler(K.hist, []).find((h) => h.status !== "Cancelado" && produtoPorId(h.id));
     const btnR = $("#btnRepetir");
     if (ult) {
@@ -436,10 +475,12 @@
       btnR.classList.remove("hidden");
       btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
     } else btnR.classList.add("hidden");
+
     renderPendente();
     renderFidelidade();
     renderHistorico();
   }
+
   // Aviso: água grátis guardada na loja + orientação para a próxima compra
   function renderBannerGratis() {
     const n = credito();
@@ -457,6 +498,7 @@
         <p>${n === 1 ? "Ela vai" : "Elas vão"} <b>junto na sua próxima compra</b> (gás ou água), sem custo. Separe ${plural(n, "galão vazio", "galões vazios")} a mais.</p>`;
     bannerGratis.classList.remove("hidden");
   }
+
   function renderFidelidade() {
     const box = $("#cartaoFidelidade");
     if (!fidAtiva()) return box.classList.add("hidden");
@@ -478,6 +520,7 @@
       ${completaPend ? `<br>🎉 Seu pedido em andamento completa o cartão!` : ""}</small>`;
     box.classList.remove("hidden");
   }
+
   function renderHistorico() {
     const ul = $("#listaHistorico"), hist = ler(K.hist, []);
     ul.innerHTML = hist.length ? "" : "<li>Nenhum pedido ainda.</li>";
@@ -502,6 +545,7 @@
       ul.appendChild(li);
     });
   }
+
   // ---------- Bottom sheet ----------
   function abrirSheet(id, qtd) {
     const p = produtoPorId(id);
@@ -525,6 +569,7 @@
     });
   }
   function fecharSheet() { $("#fundo").classList.add("hidden"); $("#sheet").classList.remove("aberto"); }
+
   function atualizarSheet() {
     if (!atual.produto) return;
     $("#shTitulo").textContent = `${atual.produto.emoji} ${atual.produto.nome}`;
@@ -534,6 +579,7 @@
     $("#shTotal").textContent = brl(c.total);
     $("#shTotalCheio").classList.add("hidden");
     $("#troco").classList.toggle("hidden", atual.pag !== "Dinheiro");
+
     // --- Aviso + orientação quando há água guardada na loja ---
     const qGalao = precisaConfirmarGalao(c);
     if (c.credito > 0) {
@@ -558,6 +604,7 @@
         atualizarSheet(); toast("Pedido ajustado ✅");
       };
     } else { shGuarda.classList.add("hidden"); shGuarda.innerHTML = ""; }
+
     const pr = $("#shPremio");
     const linhas = [];
     if (c.credito) linhas.push(`🎁 + ${plural(c.credito, "Água 20L grátis vai junto", "Águas 20L grátis vão junto")} (sem custo)`);
@@ -568,9 +615,11 @@
     }
     pr.innerHTML = linhas.join("<br>");
     pr.classList.toggle("hidden", !linhas.length);
+
     const si = $("#shSelos");
     si.textContent = `💧 Este pedido vale ${plural(c.aguas, "selo", "selos")} no cartão da água (após a entrega) • água grátis não ganha selo`;
     si.classList.toggle("hidden", !(fidAtiva() && c.aguas > 0));
+
     // --- Perguntas: cartão completo (agora ou guardar) e galão da água guardada ---
     const qNovas = precisaEscolherNovas(c);
     if (!qGalao) atual.galao = null;
@@ -606,6 +655,7 @@
     shGaloes.querySelectorAll("button[data-g]").forEach((b) => {
       b.onclick = () => { atual.galao = b.dataset.g; atualizarSheet(); };
     });
+
     const bE = $("#btnEnviar");
     const falta = (qNovas && atual.novasAgora === null) ? "☝️ Escolha como receber a água grátis"
       : (qGalao && !atual.galao) ? "☝️ Responda sobre o galão vazio" : "";
@@ -617,11 +667,13 @@
   $("#fundo").onclick = fecharSheet;
   $("#btnCancelar").onclick = fecharSheet;
   $("#btnEnviar").onclick = () => enviar({ ...atual, obs: $("#obs").value.trim(), troco: $("#troco").value.trim() }, true);
+
   // ---------- Envio: registra na planilha + abre WhatsApp ----------
   async function enviar({ produto, qtd, pag, obs, troco, galao, novasAgora }, daTela) {
     if (!produto) return toast("Produto indisponível.");
     if (enviando) return;
     enviando = true;
+
     if (temApi()) {
       const antes = calcularPedido(produto, qtd, novasAgora).total;
       const btn = $("#btnEnviar"); btn.disabled = true;
@@ -635,6 +687,7 @@
         return toast(`Preço atualizado: total ${brl(depois)}. Confira e toque em Pedir novamente.`);
       }
     }
+
     const calc = calcularPedido(produto, qtd, novasAgora);
     // Com água guardada ou cartão completando, o pedido passa SEMPRE pela tela (orientação + perguntas)
     if ((precisaEscolherNovas(calc) && novasAgora == null) || (precisaConfirmarGalao(calc) && !galao)) {
@@ -642,13 +695,21 @@
       if (!daTela) abrirSheet(produto.id, qtd); else atualizarSheet();
       return toast("Você tem água grátis: confira as orientações antes de pedir.");
     }
-    const marcaGalao = precisaConfirmarGalao(calc)
-      ? (galao === "sim"
+    // Resposta do cliente sobre o galão: vai SEMPRE na observação para o painel da loja
+    let marcaGalao = "";
+    if (precisaConfirmarGalao(calc)) {
+      marcaGalao = galao === "sim"
         ? `✅ Cliente confirmou ter ${plural(calc.galoes, "galão vazio", "galões vazios")}`
-        : `⚠️ Cliente NÃO tem galão vazio para a água grátis guardada`)
-      : "";
+        : `⚠️ Cliente NÃO tem galão vazio para a água grátis guardada`;
+    } else if (calc.novas > 0 && novasAgora === true) {
+      marcaGalao = `✅ Cliente confirmou ter ${plural(calc.galoes, "galão vazio", "galões vazios")} (recebe a água grátis agora)`;
+    } else if (calc.novas > 0 && novasAgora === false) {
+      marcaGalao = `📦 Cliente sem galão extra: água grátis guardada p/ próxima compra`;
+    }
+
     const codigo = (Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 4)).toUpperCase();
     const c = cliente;
+
     const linhas = [
       `🛒 *NOVO PEDIDO #${codigo}*`,
       ``,
@@ -669,11 +730,13 @@
       c.referencia ? `Ref.: ${c.referencia}` : null,
       c.geo ? `🗺️ https://maps.google.com/?q=${c.geo.lat},${c.geo.lng}` : null
     ].filter((x) => x !== null);
+
     const msgs = ler(K.msgs, {});
     msgs[codigo] = linhas.join("\n");
     const chaves = Object.keys(msgs);
     if (chaves.length > 20) chaves.slice(0, chaves.length - 20).forEach((k) => delete msgs[k]);
     gravar(K.msgs, msgs);
+
     const ex = calc.extraJunto;
     const hist = ler(K.hist, []);
     hist.unshift({ codigo, id: produto.id,
@@ -682,14 +745,17 @@
       qtd, pag, total: calc.total, data: Date.now(),
       status: temApi() ? "Novo" : "", aguas: calc.aguas + ex, gratis: ex, extra: ex, guardada: calc.guardar, novas: calc.novas });
     gravar(K.hist, hist.slice(0, 50));
+
     if (calc.consumidas || calc.credito) {
       const f = fid();
       f.premiosUsados = (Number(f.premiosUsados) || 0) + calc.consumidas;
       f.guardadas = Math.max(0, (Number(f.guardadas) || 0) - calc.credito);
       gravar(K.fid, f);
     }
+
     fecharSheet();
     renderHome();
+
     if (temApi()) {
       const obsPlanilha = [marcaGalao, obs].filter(Boolean).join(" | ");
       const fila = ler(K.fila, []);
@@ -700,12 +766,15 @@
       toast("Registrando pedido...");
       await Promise.race([enviarFila(), espera(3500)]);
     }
+
     toast("Abrindo o WhatsApp... é só tocar em Enviar ✅");
     setTimeout(() => { enviando = false; abrirWhats(linhas.join("\n")); }, 300);
   }
+
   function abrirWhats(texto) {
     window.location.href = `https://wa.me/${L.whatsapp}?text=${encodeURIComponent(texto)}`;
   }
+
   // ---------- Pedido em andamento: reenviar / cancelar / status ----------
   function reenviar(codigo) {
     let texto = ler(K.msgs, {})[codigo];
@@ -722,6 +791,7 @@
     toast("Abrindo o WhatsApp... é só tocar em Enviar ✅");
     setTimeout(() => abrirWhats(texto), 300);
   }
+
   function marcarLocal(codigo, status) {
     const hist = ler(K.hist, []);
     const h = hist.find((x) => x.codigo === codigo);
@@ -733,8 +803,10 @@
     }
     gravar(K.hist, hist);
   }
+
   async function cancelarPedido(codigo) {
     if (!confirm("Cancelar este pedido? Use isso se a mensagem não foi enviada para a loja.")) return;
+
     const fila = ler(K.fila, []);
     if (fila.some((x) => x.codigo === codigo)) {
       gravar(K.fila, fila.filter((x) => x.codigo !== codigo));
@@ -742,7 +814,9 @@
       toast("Pedido cancelado.");
       return renderHome();
     }
+
     if (!temApi() || !cliente?.token) { marcarLocal(codigo, "Cancelado"); return renderHome(); }
+
     try {
       toast("Cancelando...");
       const r = await apiPost({ acao: "cancelar", tel: cliente.telefone, token: cliente.token, codigo });
@@ -762,6 +836,7 @@
     }
     renderHome();
   }
+
   function botoesPendente(codigo) {
     const d = document.createElement("div");
     d.className = "acoes";
@@ -774,6 +849,7 @@
     d.append(b1, b2);
     return d;
   }
+
   function renderPendente() {
     const box = $("#pendente");
     const p = ler(K.hist, []).find((h) => PENDENTE.includes(h.status));
@@ -798,17 +874,20 @@
     }
     box.classList.remove("hidden");
   }
+
   // ---------- Toast ----------
   let tt;
   function toast(msg) {
     const t = $("#toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3500);
   }
+
   // ---------- Instalação ----------
   const ua = navigator.userAgent;
   const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const safariIOS = ios && !/crios|fxios|edgios/i.test(ua);
   const instalado = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
   function atualizarBarraInstalar() {
     $("#barraInstalar").classList.toggle("hidden", instalado() || !window.__bip);
     $("#barraInstalarIOS").classList.toggle("hidden", instalado() || !safariIOS);
@@ -826,6 +905,7 @@
     window.__bip = null; atualizarBarraInstalar(); toast("App instalado! ✅ Seu histórico fica guardado.");
   });
   atualizarBarraInstalar();
+
   // ---------- Atualização automática ----------
   if ("serviceWorker" in navigator) {
     const jaTinhaSW = !!navigator.serviceWorker.controller;
@@ -843,12 +923,14 @@
       reg.addEventListener("updatefound", () => { if (reg.installing && jaTinhaSW) toast("Atualizando o app..."); });
     }).catch(() => {});
   }
+
   // ---------- Início ----------
   if (ler(K.ver, 0) < VERSAO_APP) {
     gravar(K.fid, { pedidos: 0, premiosUsados: 0 });
     verificarAvisos(ler(K.hist, []), true);
     gravar(K.ver, VERSAO_APP);
   }
+
   if (!cliente) abrirCadastro();
   else if (!cliente.telefone || !cliente.rua) {
     abrirCadastro();

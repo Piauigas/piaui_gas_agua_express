@@ -1,4 +1,4 @@
-# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 29)
+# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 30)
 
 | Página | Para quem |
 |---|---|
@@ -16,13 +16,12 @@ Dados e preços ficam no **Google Planilhas + Apps Script** (`apps-script/Code.g
   - o app avisa na tela inicial e no pedido;
   - vai junto na próxima compra (gás ou água) e **não pode ser guardada de novo**;
   - **não acumula**: com água guardada pendente, a loja não guarda outra;
-  - o app **orienta** o cliente sem galão a mais: pedir **1 água a menos** (ou só o gás no lugar do combo), com o botão **👉 Ajustar meu pedido**.
-- No painel da loja, o `galao-loja.js` mostra em destaque a resposta do cliente sobre o galão vazio.
+  - o app **orienta** o cliente sem galão a mais: pedir **1 água a menos** (ou só o gás no lugar do combo),
+    com o botão **👉 Ajustar meu pedido**.
 - Limite: **20 unidades** por pedido; até **2 águas** guardadas de uma vez (caso das 20 águas).
 
 ## 🔄 Como publicar uma atualização
 1. `sw.js`: troque `VERSAO = "gas-agua-vXX"` e os `?v=XX` da lista.
-2. `index.html` e `loja.html`: troque `?v=XX` nas linhas `<link>` e `<script>`.
+2. `index.html` e `loja.html`: troque `?v=XX` nas linhas `<script>`/`<link>`.
 3. `app.js` e `loja.js`: troque `VERSAO_SITE`.
-4. Envie **todos os arquivos juntos** no mesmo upload (nunca um arquivo sozinho).
-5. Espere o ✅ do github-pages e abra `limpar.html` nos aparelhos.
+4. Se um celular não atualizar, abra `.../limpar.html`.

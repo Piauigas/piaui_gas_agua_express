@@ -1,9 +1,10 @@
 // A cada publicação, troque a versão AQUI e o "?v=" no index.html/loja.html
-const VERSAO = "gas-agua-v29";
+const VERSAO = "gas-agua-v30";
 const ARQUIVOS = ["./", "./index.html", "./loja.html", "./manifest.json",
-  "./style.css?v=29", "./config.js?v=29", "./app.js?v=29", "./loja.js?v=29", "./galao-loja.js?v=29",
+  "./style.css?v=30", "./config.js?v=30", "./app.js?v=30", "./loja.js?v=30", "./galao-loja.js?v=30",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png",
   "./icons/apple-touch-icon.png", "./icons/favicon-48.png"];
+
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(VERSAO)
@@ -12,6 +13,7 @@ self.addEventListener("install", (e) => {
       .then(() => self.skipWaiting())
   );
 });
+
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
@@ -19,6 +21,7 @@ self.addEventListener("activate", (e) => {
       .then(() => self.clients.claim())
   );
 });
+
 // Rede primeiro (sempre a versão mais nova); cache só se estiver offline
 self.addEventListener("fetch", (e) => {
   const req = e.request;

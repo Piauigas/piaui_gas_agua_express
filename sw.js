@@ -1,7 +1,7 @@
 // A cada publicação, troque a versão AQUI e o "?v=" no index.html/loja.html
 const VERSAO = "gas-agua-v29";
 const ARQUIVOS = ["./", "./index.html", "./loja.html", "./manifest.json",
-  "./style.css?v=28", "./config.js?v=28", "./app.js?v=28", "./loja.js?v=28", "./galao-loja.js?v=1",
+  "./style.css?v=29", "./config.js?v=29", "./app.js?v=29", "./loja.js?v=29", "./galao-loja.js?v=29",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png",
   "./icons/apple-touch-icon.png", "./icons/favicon-48.png"];
 self.addEventListener("install", (e) => {

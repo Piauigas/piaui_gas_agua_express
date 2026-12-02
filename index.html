@@ -11,9 +11,8 @@
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Piauí Gás</title>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=29">
 <script>
-  // Captura o convite de instalação o mais cedo possível (antes do app carregar)
   window.__bip = null;
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
@@ -23,7 +22,6 @@
 </script>
 </head>
 <body>
-
 <header class="topo">
   <div>
     <h1 id="lojaNome">Piauí Gás</h1>
@@ -31,7 +29,6 @@
   </div>
   <button id="btnPerfil" class="icone" aria-label="Meus dados">👤</button>
 </header>
-
 <div id="barraInstalar" class="barra-instalar hidden">
   <span>📲 <b>Instale para não perder seu histórico</b></span>
   <button id="btnInstalar" type="button">Instalar</button>
@@ -39,9 +36,7 @@
 <div id="barraInstalarIOS" class="barra-instalar hidden">
   <span>📲 <b>Instale para não perder seu histórico:</b> toque em <b>Compartilhar ⬆️</b> e em <b>Adicionar à Tela de Início</b></span>
 </div>
-
 <div id="avisoHorario" class="aviso hidden"></div>
-
 <section id="telaCadastro" class="tela hidden">
   <h2>Cadastre seu endereço uma vez</h2>
   <p class="sub">Depois disso, é só 1 toque para pedir.</p>
@@ -63,7 +58,6 @@
     <button type="submit" class="pri">Salvar e continuar</button>
   </form>
 </section>
-
 <section id="telaRecuperar" class="tela hidden">
   <h2>Recuperar meus dados</h2>
   <p class="sub" id="recMsg">Informe o telefone cadastrado e o número da casa.</p>
@@ -74,7 +68,6 @@
   </form>
   <button type="button" id="btnVoltarCad" class="link">Sou cliente novo</button>
 </section>
-
 <section id="telaHome" class="tela hidden">
   <div class="endereco" id="resumoEndereco"></div>
   <div id="pendente" class="pendente hidden"></div>
@@ -91,7 +84,6 @@
     <ul id="listaHistorico"></ul>
   </details>
 </section>
-
 <div id="fundo" class="fundo hidden"></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true">
   <div class="puxador"></div>
@@ -110,7 +102,6 @@
   <button id="btnEnviar" type="button" class="pri grande">Pedir pelo WhatsApp</button>
   <button id="btnCancelar" type="button" class="link">Cancelar</button>
 </div>
-
 <div id="alertaStatus" class="alerta-status hidden" role="alertdialog" aria-live="assertive">
   <div class="alerta-box">
     <div class="alerta-icone" id="alertaIcone"></div>
@@ -119,10 +110,8 @@
     <button id="alertaOk" type="button" class="pri">OK</button>
   </div>
 </div>
-
 <div id="toast" class="toast"></div>
-
-<script src="config.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="config.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

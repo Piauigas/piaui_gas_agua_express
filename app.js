@@ -14,7 +14,7 @@
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
   const VERSAO_APP = 18;
-  const VERSAO_SITE = "31";
+  const VERSAO_SITE = "32";
 
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");
@@ -473,7 +473,9 @@
       const q = Math.min(Number(ult.qtd) || 1, qtdMax());
       btnR.textContent = `🔁 Repetir: ${q}x ${prodU.nome} • ${ult.pag}`;
       btnR.classList.remove("hidden");
-      btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
+      btnR.onclick = () => ult.pag === "Dinheiro"
+        ? abrirSheet(prodU.id, q, "Dinheiro")
+        : enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
     } else btnR.classList.add("hidden");
 
     renderPendente();
@@ -547,11 +549,12 @@
   }
 
   // ---------- Bottom sheet ----------
-  function abrirSheet(id, qtd) {
+  function abrirSheet(id, qtd, pagForcado) {
     const p = produtoPorId(id);
     if (!p || !cliente) return;
     atual = { produto: p, qtd: Math.min(Math.max(1, qtd || 1), qtdMax()), galao: null, novasAgora: null, ajustado: false,
-      pag: L.pagamentos.includes(cliente.pagamento) ? cliente.pagamento : L.pagamentos[0] };
+      pag: L.pagamentos.includes(pagForcado) ? pagForcado
+        : L.pagamentos.includes(cliente.pagamento) ? cliente.pagamento : L.pagamentos[0] };
     $("#obs").value = ""; $("#troco").value = "";
     montarChips();
     atualizarSheet();
@@ -564,7 +567,8 @@
     L.pagamentos.forEach((pg) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip" + (pg === atual.pag ? " on" : ""); b.textContent = pg;
-      b.onclick = () => { atual.pag = pg; [...c.children].forEach((x) => x.classList.toggle("on", x === b)); atualizarSheet(); };
+      b.onclick = () => { atual.pag = pg; [...c.children].forEach((x) => x.classList.toggle("on", x === b)); atualizarSheet();
+        if (pg === "Dinheiro" && !$("#troco").value.trim()) $("#troco").focus(); };
       c.appendChild(b);
     });
   }
@@ -579,6 +583,7 @@
     $("#shTotal").textContent = brl(c.total);
     $("#shTotalCheio").classList.add("hidden");
     $("#troco").classList.toggle("hidden", atual.pag !== "Dinheiro");
+    atualizarTroco();
 
     // --- Aviso + orientação quando há água guardada na loja ---
     const qGalao = precisaConfirmarGalao(c);
@@ -662,6 +667,21 @@
     bE.disabled = !!falta;
     bE.textContent = falta || "Pedir pelo WhatsApp";
   }
+  // ---------- Troco obrigatório no Dinheiro ----------
+  function atualizarTroco() {
+    const t = $("#troco");
+    const falta = atual.pag === "Dinheiro" && !t.value.trim();
+    t.classList.toggle("piscar", falta);
+    if (!falta) t.classList.remove("erro");
+  }
+  $("#troco").addEventListener("input", atualizarTroco);
+  function exigirTroco() {
+    const t = $("#troco");
+    t.classList.remove("erro"); void t.offsetWidth; t.classList.add("erro");
+    t.scrollIntoView({ block: "center", behavior: "smooth" });
+    t.focus();
+    toast("💵 Pagamento em dinheiro: informe o troco para quanto.");
+  }
   $("#mais").onclick = () => { if (atual.qtd < qtdMax()) { atual.qtd++; atual.ajustado = false; } atualizarSheet(); };
   $("#menos").onclick = () => { if (atual.qtd > 1) { atual.qtd--; atual.ajustado = false; } atualizarSheet(); };
   $("#fundo").onclick = fecharSheet;
@@ -671,6 +691,10 @@
   // ---------- Envio: registra na planilha + abre WhatsApp ----------
   async function enviar({ produto, qtd, pag, obs, troco, galao, novasAgora }, daTela) {
     if (!produto) return toast("Produto indisponível.");
+    if (pag === "Dinheiro" && !String(troco || "").trim()) {
+      if (!daTela) return abrirSheet(produto.id, qtd, "Dinheiro");
+      return exigirTroco();
+    }
     if (enviando) return;
     enviando = true;
 

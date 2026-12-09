@@ -32,8 +32,8 @@ window.LOJA = {
   ],
   qtdMax: 20,
 
-  pagamentos: ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito"],
-  chavePix: "seu-pix@email.com",
+  pagamentos: ["PIX-CNPJ", "DINHEIRO", "CARTÃO DE DÉBITO", "CARTÃO DE CRÉDITO"],
+  chavePix: "57311124000105",
 
   fidelidade: {
     ativo: true,

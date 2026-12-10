@@ -32,7 +32,7 @@ window.LOJA = {
   ],
   qtdMax: 20,
 
-  pagamentos: ["PIX-CNPJ", "DINHEIRO", "DÉBITO", "Cartão de CRÉDITO"],
+  pagamentos: ["PIX-CNPJ", "DINHEIRO", "DÉBITO", "CRÉDITO"],
   chavePix: "57311124000105",
 
   fidelidade: {

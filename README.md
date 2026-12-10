@@ -1,4 +1,4 @@
-# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 32)
+# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 33)
 
 | Página | Para quem |
 |---|---|
@@ -25,3 +25,17 @@ Dados e preços ficam no **Google Planilhas + Apps Script** (`apps-script/Code.g
 2. `index.html` e `loja.html`: troque `?v=XX` nas linhas `<script>`/`<link>`.
 3. `app.js` e `loja.js`: troque `VERSAO_SITE`.
 4. Se um celular não atualizar, abra `.../limpar.html`.
+
+
+## Versão 33 - publicação segura
+1. Faça backup da planilha e do Apps Script antes de substituir o backend.
+2. Copie `Code.gs` para o projeto Apps Script (NÃO publique este arquivo no GitHub).
+3. **Troque o PIN_LOJA = "0000" por um PIN privado** e publique uma **nova versão** da implantação Web App.
+4. Mantenha a URL `/exec` atual em `config.js` se atualizou a mesma implantação.
+5. Envie os arquivos do frontend ao GitHub Pages; mantenha os ícones originais na pasta `icons/`.
+6. Teste dinheiro com troco, PIX, pedido, entrega, cancelamento e fidelidade antes de liberar clientes.
+
+A versão 33 mostra textos em MAIÚSCULAS por CSS, preservando dados digitados.
+Pedidos sem confirmação de registro não abrem WhatsApp automaticamente; permanecem na fila local para nova tentativa.
+O backend restringe transições de status e valida pagamentos.
+**Atenção:** os arquivos de ícones não foram fornecidos e devem ser mantidos do repositório atual.

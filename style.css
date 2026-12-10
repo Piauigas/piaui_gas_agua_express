@@ -129,3 +129,8 @@ button{font:inherit;cursor:pointer}
   50%{border-color:var(--borda);box-shadow:0 0 0 0 rgba(255,122,0,0);background:#fff}}
 #troco.piscar{border:2px solid var(--laranja);animation:piscaTroco .8s ease-in-out infinite}
 #troco.erro{border:2px solid #d93025;box-shadow:0 0 0 3px rgba(217,48,37,.25);animation:piscaTroco .4s ease-in-out 4}
+
+/* V33: TEXTO EM MAIÚSCULAS PARA MELHOR LEITURA, SEM ALTERAR DADOS DIGITADOS */
+body, button, label, summary, select, option { text-transform: uppercase; }
+input, textarea { text-transform: none; }
+input::placeholder, textarea::placeholder { text-transform: uppercase; }

@@ -3,7 +3,7 @@
   const L = window.LOJA;
   const $ = (s) => document.querySelector(s);
   const KPIN = "ga_loja_pin";
-  const VERSAO_SITE = "32";
+  const VERSAO_SITE = "33";
   const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hora = (t) => t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";

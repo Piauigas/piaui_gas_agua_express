@@ -14,7 +14,7 @@
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
   const VERSAO_APP = 18;
-  const VERSAO_SITE = "32";
+  const VERSAO_SITE = "33";
 
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");
@@ -333,7 +333,11 @@
           if (r.totalDiferente) carregarCatalogo(true);
           if (!ler(K.fila, []).length) aplicarEstado(r);
         } else if (r.erro === "nao_autorizado") break;
-        else gravar(K.fila, ler(K.fila, []).filter((x) => x.codigo !== item.codigo));
+        else {
+          // Não descarte pedidos não confirmados: mantenha-os para nova tentativa.
+          console.warn("Pedido pendente de confirmação:", r.erro || "erro desconhecido");
+          break;
+        }
       }
     })().catch(() => {}).finally(() => { filaEmAndamento = null; });
     return filaEmAndamento;
@@ -473,8 +477,8 @@
       const q = Math.min(Number(ult.qtd) || 1, qtdMax());
       btnR.textContent = `🔁 Repetir: ${q}x ${prodU.nome} • ${ult.pag}`;
       btnR.classList.remove("hidden");
-      btnR.onclick = () => ult.pag === "Dinheiro"
-        ? abrirSheet(prodU.id, q, "Dinheiro")
+      btnR.onclick = () => ult.pag === "DINHEIRO"
+        ? abrirSheet(prodU.id, q, "DINHEIRO")
         : enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
     } else btnR.classList.add("hidden");
 
@@ -568,7 +572,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip" + (pg === atual.pag ? " on" : ""); b.textContent = pg;
       b.onclick = () => { atual.pag = pg; [...c.children].forEach((x) => x.classList.toggle("on", x === b)); atualizarSheet();
-        if (pg === "Dinheiro" && !$("#troco").value.trim()) $("#troco").focus(); };
+        if (pg === "DINHEIRO" && !$("#troco").value.trim()) $("#troco").focus(); };
       c.appendChild(b);
     });
   }
@@ -582,7 +586,7 @@
     $("#qtdValor").textContent = atual.qtd;
     $("#shTotal").textContent = brl(c.total);
     $("#shTotalCheio").classList.add("hidden");
-    $("#troco").classList.toggle("hidden", atual.pag !== "Dinheiro");
+    $("#troco").classList.toggle("hidden", atual.pag !== "DINHEIRO");
     atualizarTroco();
 
     // --- Aviso + orientação quando há água guardada na loja ---
@@ -670,7 +674,7 @@
   // ---------- Troco obrigatório no Dinheiro ----------
   function atualizarTroco() {
     const t = $("#troco");
-    const falta = atual.pag === "Dinheiro" && !t.value.trim();
+    const falta = atual.pag === "DINHEIRO" && !t.value.trim();
     t.classList.toggle("piscar", falta);
     if (!falta) t.classList.remove("erro");
   }
@@ -691,8 +695,8 @@
   // ---------- Envio: registra na planilha + abre WhatsApp ----------
   async function enviar({ produto, qtd, pag, obs, troco, galao, novasAgora }, daTela) {
     if (!produto) return toast("Produto indisponível.");
-    if (pag === "Dinheiro" && !String(troco || "").trim()) {
-      if (!daTela) return abrirSheet(produto.id, qtd, "Dinheiro");
+    if (pag === "DINHEIRO" && !String(troco || "").trim()) {
+      if (!daTela) return abrirSheet(produto.id, qtd, "DINHEIRO");
       return exigirTroco();
     }
     if (enviando) return;
@@ -745,8 +749,8 @@
       `💰 *Total a pagar: ${brl(calc.total)}*`,
       calc.galoes ? `💧 Galões vazios para troca: ${calc.galoes}` : null,
       marcaGalao ? `*${marcaGalao}*` : null,
-      `💳 Pagamento: ${pag}${pag === "Dinheiro" && troco ? ` (troco p/ ${troco})` : ""}`,
-      pag === "Pix" && L.chavePix ? `(Pix da loja: ${L.chavePix})` : null,
+      `💳 Pagamento: ${pag}${pag === "DINHEIRO" && troco ? ` (troco p/ ${troco})` : ""}`,
+      pag === "PIX-CNPJ" && L.chavePix ? `(Pix da loja: ${L.chavePix})` : null,
       obs ? `📝 Obs: ${obs}` : null,
       ``,
       `👤 ${c.nome}${c.telefone ? " • " + c.telefone : ""}`,
@@ -788,7 +792,12 @@
         consumidas: calc.consumidas, credito: calc.credito, totalApp: calc.total });
       gravar(K.fila, fila);
       toast("Registrando pedido...");
-      await Promise.race([enviarFila(), espera(3500)]);
+      await Promise.race([enviarFila(), espera(8000)]);
+      if (ler(K.fila, []).some((x) => x.codigo === codigo)) {
+        enviando = false;
+        toast("PEDIDO AINDA NÃO CONFIRMADO NA LOJA. VERIFIQUE A CONEXÃO E TENTE SINCRONIZAR.");
+        return;
+      }
     }
 
     toast("Abrindo o WhatsApp... é só tocar em Enviar ✅");

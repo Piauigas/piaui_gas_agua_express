@@ -1,5 +1,5 @@
 // A cada publicação, troque a versão AQUI e o "?v=" no index.html/loja.html
-const VERSAO = "gas-agua-v33";
+const VERSAO = "gas-agua-v1";
 const ARQUIVOS = ["./", "./index.html", "./loja.html", "./manifest.json",
   "./style.css?v=1", "./config.js?v=1", "./app.js?v=1", "./loja.js?v=1", "./galao-loja.js?v=1",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png",

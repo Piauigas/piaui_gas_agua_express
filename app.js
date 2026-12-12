@@ -13,8 +13,10 @@
   const temApi = () => !!L.apiUrl && !/COLE_AQUI/.test(L.apiUrl);
   const PENDENTE = ["Novo", "Confirmado", "Saiu para entrega"];
   const ROTULO = { "Novo": "Aguardando confirmação", "Confirmado": "Confirmado pela loja ✅", "Saiu para entrega": "Saiu para entrega 🛵" };
+  // VERSAO_APP controla a migração dos dados guardados no celular. NÃO ALTERAR (zera o cartão local).
   const VERSAO_APP = 18;
-  const VERSAO_SITE = "33";
+  // Versão mostrada na tela (produção)
+  const VERSAO_SITE = "1";
 
   // ---------- Estilos e elementos extras (água grátis / galão) ----------
   const css = document.createElement("style");
@@ -478,11 +480,11 @@
       btnR.textContent = `🔁 Repetir: ${q}x ${prodU.nome} • ${ult.pag}`;
       btnR.classList.remove("hidden");
       btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
-      } else btnR.classList.add("hidden");
-        renderPendente();
-        renderFidelidade();
-        renderHistorico();
-      }
+    } else btnR.classList.add("hidden");
+    renderPendente();
+    renderFidelidade();
+    renderHistorico();
+  }
 
   // Aviso: água grátis guardada na loja + orientação para a próxima compra
   function renderBannerGratis() {
@@ -668,21 +670,12 @@
     bE.disabled = !!falta;
     bE.textContent = falta || "Pedir pelo WhatsApp";
   }
-  // ---------- Troco obrigatório no Dinheiro ----------
+  // ---------- Troco no Dinheiro (OPCIONAL): o campo só pisca para chamar a atenção ----------
   function atualizarTroco() {
     const t = $("#troco");
-    const falta = atual.pag === "DINHEIRO" && !t.value.trim();
-    t.classList.toggle("piscar", falta);
-    if (!falta) t.classList.remove("erro");
+    t.classList.toggle("piscar", atual.pag === "DINHEIRO" && !t.value.trim());
   }
   $("#troco").addEventListener("input", atualizarTroco);
-  function exigirTroco() {
-    const t = $("#troco");
-    t.classList.remove("erro"); void t.offsetWidth; t.classList.add("erro");
-    t.scrollIntoView({ block: "center", behavior: "smooth" });
-    t.focus();
-    toast("💵 Pagamento em dinheiro: informe o troco para quanto.");
-  }
   $("#mais").onclick = () => { if (atual.qtd < qtdMax()) { atual.qtd++; atual.ajustado = false; } atualizarSheet(); };
   $("#menos").onclick = () => { if (atual.qtd > 1) { atual.qtd--; atual.ajustado = false; } atualizarSheet(); };
   $("#fundo").onclick = fecharSheet;

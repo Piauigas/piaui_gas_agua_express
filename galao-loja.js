@@ -2,7 +2,7 @@
  *  RESPOSTA DO GALÃO (painel da loja) — arquivo adicional
  *  Mostra em destaque no card a resposta do cliente sobre o galão
  *  vazio para a água grátis. NÃO altera nenhuma outra lógica do painel.
- *  Carregar DEPOIS do loja.js:  <script src="galao-loja.js?v=32"></script>
+ *  Carregar DEPOIS do loja.js:  <script src="galao-loja.js?v=1"></script>
  * ===================================================================== */
 (() => {
   "use strict";
@@ -42,6 +42,7 @@
       (prod || card.firstElementChild).after(tag);
     });
   }
+
   new MutationObserver(marcar).observe(lista, { childList: true, subtree: true });
   marcar();
 })();

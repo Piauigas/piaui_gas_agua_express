@@ -1,4 +1,4 @@
-# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 33)
+# 🔥💧 Piauí Gás — App de pedidos de gás e água (versão 1 — produção)
 
 | Página | Para quem |
 |---|---|
@@ -8,6 +8,10 @@
 
 Dados e preços ficam no **Google Planilhas + Apps Script** (`apps-script/Code.gs`, que **não** vai para o GitHub).
 
+## 💳 Pagamento
+- Formas: **PIX-CNPJ, DINHEIRO, DÉBITO, CRÉDITO** (definidas no `config.js`).
+- **DINHEIRO:** o campo "Troco para quanto?" aparece piscando para chamar a atenção, mas o preenchimento é **opcional**.
+
 ## 💧 Cartão fidelidade (só água)
 - Toda água pedida é **paga** e vale **1 selo** quando o pedido é entregue.
 - A cada **10 selos** o cliente ganha **1 água grátis**, que vai **a mais** (nunca desconta e nunca sai sozinha).
@@ -16,26 +20,14 @@ Dados e preços ficam no **Google Planilhas + Apps Script** (`apps-script/Code.g
   - o app avisa na tela inicial e no pedido;
   - vai junto na próxima compra (gás ou água) e **não pode ser guardada de novo**;
   - **não acumula**: com água guardada pendente, a loja não guarda outra;
-  - o app **orienta** o cliente sem galão a mais: pedir **1 água a menos** (ou só o gás no lugar do combo),
-    com o botão **👉 Ajustar meu pedido**.
-- Limite: **20 unidades** por pedido; até **2 águas** guardadas de uma vez (caso das 20 águas).
+  - o app **orienta** o cliente sem galão a mais: pedir **1 água a menos** (ou só o gás no lugar do combo), com o botão **👉 Ajustar meu pedido**.
+- Limite: **20 unidades** por pedido; até **2 águas** guardadas de uma vez.
 
 ## 🔄 Como publicar uma atualização
-1. `sw.js`: troque `VERSAO = "gas-agua-vXX"` e os `?v=XX` da lista.
-2. `index.html` e `loja.html`: troque `?v=XX` nas linhas `<script>`/`<link>`.
-3. `app.js` e `loja.js`: troque `VERSAO_SITE`.
-4. Se um celular não atualizar, abra `.../limpar.html`.
+1. `sw.js`: troque `VERSAO = "gas-agua-vX"` e os `?v=X` da lista.
+2. `index.html` e `loja.html`: troque `?v=X` nas linhas `<link>` e `<script>`.
+3. `app.js` e `loja.js`: troque `VERSAO_SITE = "X"` (é o número que aparece na tela).
+4. **Não altere** `VERSAO_APP` no `app.js`: ele controla a migração dos dados do celular e, se mudar, zera o cartão guardado no aparelho.
+5. Suba os arquivos no GitHub **sem apagar a pasta `icons`**.
 
-
-## Versão 33 - publicação segura
-1. Faça backup da planilha e do Apps Script antes de substituir o backend.
-2. Copie `Code.gs` para o projeto Apps Script (NÃO publique este arquivo no GitHub).
-3. **Troque o PIN_LOJA = "0000" por um PIN privado** e publique uma **nova versão** da implantação Web App.
-4. Mantenha a URL `/exec` atual em `config.js` se atualizou a mesma implantação.
-5. Envie os arquivos do frontend ao GitHub Pages; mantenha os ícones originais na pasta `icons/`.
-6. Teste dinheiro com troco, PIX, pedido, entrega, cancelamento e fidelidade antes de liberar clientes.
-
-A versão 33 mostra textos em MAIÚSCULAS por CSS, preservando dados digitados.
-Pedidos sem confirmação de registro não abrem WhatsApp automaticamente; permanecem na fila local para nova tentativa.
-O backend restringe transições de status e valida pagamentos.
-**Atenção:** os arquivos de ícones não foram fornecidos e devem ser mantidos do repositório atual.
+Se um celular ficar preso na versão antiga, abra `limpar.html` nele (não apaga cadastro, histórico nem cartão).

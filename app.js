@@ -477,15 +477,12 @@
       const q = Math.min(Number(ult.qtd) || 1, qtdMax());
       btnR.textContent = `🔁 Repetir: ${q}x ${prodU.nome} • ${ult.pag}`;
       btnR.classList.remove("hidden");
-      btnR.onclick = () => ult.pag === "DINHEIRO"
-        ? abrirSheet(prodU.id, q, "DINHEIRO")
-        : enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
-    } else btnR.classList.add("hidden");
-
-    renderPendente();
-    renderFidelidade();
-    renderHistorico();
-  }
+      btnR.onclick = () => enviar({ produto: prodU, qtd: q, pag: ult.pag, obs: "", troco: "", galao: null, novasAgora: null });
+      } else btnR.classList.add("hidden");
+        renderPendente();
+        renderFidelidade();
+        renderHistorico();
+      }
 
   // Aviso: água grátis guardada na loja + orientação para a próxima compra
   function renderBannerGratis() {
@@ -695,10 +692,7 @@
   // ---------- Envio: registra na planilha + abre WhatsApp ----------
   async function enviar({ produto, qtd, pag, obs, troco, galao, novasAgora }, daTela) {
     if (!produto) return toast("Produto indisponível.");
-    if (pag === "DINHEIRO" && !String(troco || "").trim()) {
-      if (!daTela) return abrirSheet(produto.id, qtd, "DINHEIRO");
-      return exigirTroco();
-    }
+
     if (enviando) return;
     enviando = true;
 
